@@ -66,112 +66,213 @@ KP.Keyboard = (function () {
     });
   });
 
-  function renderHandGuide(container) {
-    if (!container) return;
-    container.innerHTML = `
-      <div class="hand-pair" aria-label="Visual finger suggestion">
-        <div class="hand-group">
-          <span class="hand-caption">Left Hand</span>
-          <svg viewBox="0 0 156 68" class="hand-svg" role="img" aria-label="Left hand fingers">
-            <g class="h-finger fg-lp" data-finger="lp">
-              <rect x="6" y="20" width="20" height="40" rx="10"/>
-              <text x="16" y="45" text-anchor="middle">P</text>
-            </g>
-            <g class="h-finger fg-lr" data-finger="lr">
-              <rect x="31" y="9" width="21" height="51" rx="10.5"/>
-              <text x="41.5" y="38" text-anchor="middle">R</text>
-            </g>
-            <g class="h-finger fg-lm" data-finger="lm">
-              <rect x="57" y="4" width="22" height="56" rx="11"/>
-              <text x="68" y="35" text-anchor="middle">M</text>
-            </g>
-            <g class="h-finger fg-li" data-finger="li">
-              <rect x="84" y="10" width="22" height="50" rx="11"/>
-              <text x="95" y="38" text-anchor="middle">I</text>
-            </g>
-            <g class="h-finger fg-th" data-finger="lth">
-              <rect x="112" y="28" width="28" height="32" rx="12" transform="rotate(16 126 44)"/>
-              <text x="125" y="48" text-anchor="middle">T</text>
-            </g>
-          </svg>
-        </div>
+  function renderHandOverlay(kbEl, svgEl, nextChar, showOverlay) {
+    if (!svgEl) return;
+    if (!showOverlay || !kbEl) {
+      svgEl.innerHTML = "";
+      svgEl.setAttribute("hidden", "");
+      return;
+    }
 
-        <div class="hand-center-badge" id="handCenterBadge">
-          <span class="hc-key">—</span>
-          <span class="hc-label">Press any key</span>
-        </div>
+    const kbRect = kbEl.getBoundingClientRect();
+    if (!kbRect.width || !kbRect.height) return;
 
-        <div class="hand-group">
-          <span class="hand-caption">Right Hand</span>
-          <svg viewBox="0 0 156 68" class="hand-svg" role="img" aria-label="Right hand fingers">
-            <g class="h-finger fg-th" data-finger="rth">
-              <rect x="16" y="28" width="28" height="32" rx="12" transform="rotate(-16 30 44)"/>
-              <text x="31" y="48" text-anchor="middle">T</text>
-            </g>
-            <g class="h-finger fg-ri" data-finger="ri">
-              <rect x="50" y="10" width="22" height="50" rx="11"/>
-              <text x="61" y="38" text-anchor="middle">I</text>
-            </g>
-            <g class="h-finger fg-rm" data-finger="rm">
-              <rect x="77" y="4" width="22" height="56" rx="11"/>
-              <text x="88" y="35" text-anchor="middle">M</text>
-            </g>
-            <g class="h-finger fg-rr" data-finger="rr">
-              <rect x="104" y="9" width="21" height="51" rx="10.5"/>
-              <text x="114.5" y="38" text-anchor="middle">R</text>
-            </g>
-            <g class="h-finger fg-rp" data-finger="rp">
-              <rect x="130" y="20" width="20" height="40" rx="10"/>
-              <text x="140" y="45" text-anchor="middle">P</text>
-            </g>
-          </svg>
-        </div>
-      </div>
+    svgEl.removeAttribute("hidden");
+    const W = kbRect.width;
+    const H = kbRect.height;
+    const extraBottom = Math.round(Math.max(46, H * 0.28));
+    const totalH = H + extraBottom;
+    svgEl.setAttribute("viewBox", `0 0 ${W.toFixed(1)} ${totalH.toFixed(1)}`);
+    svgEl.style.height = `${totalH.toFixed(1)}px`;
+
+    const keyCenter = (code) => {
+      const el = kbEl.querySelector(`[data-code="${code}"]`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        x: r.left - kbRect.left + r.width / 2,
+        y: r.top - kbRect.top + r.height / 2,
+        w: r.width,
+        h: r.height
+      };
+    };
+
+    // Home row resting anchors
+    const anchors = {
+      lp: keyCenter("KeyA"),
+      lr: keyCenter("KeyS"),
+      lm: keyCenter("KeyD"),
+      li: keyCenter("KeyF"),
+      lth: keyCenter("Space"),
+      rth: keyCenter("Space"),
+      ri: keyCenter("KeyJ"),
+      rm: keyCenter("KeyK"),
+      rr: keyCenter("KeyL"),
+      rp: keyCenter("Semicolon")
+    };
+    if (!anchors.lp || !anchors.ri || !anchors.lth) return;
+
+    // Offset left & right thumbs slightly apart on spacebar
+    const spaceW = anchors.lth.w || 160;
+    anchors.lth = { x: anchors.lth.x - Math.min(46, spaceW * 0.24), y: anchors.lth.y - 2 };
+    anchors.rth = { x: anchors.rth.x + Math.min(46, spaceW * 0.24), y: anchors.rth.y - 2 };
+
+    // Determine target finger & optional opposite Shift finger
+    let activeFinger = null;
+    let activeTarget = null;
+    let shiftFinger = null;
+    let shiftTarget = null;
+
+    if (nextChar === "\n") {
+      activeFinger = "rp";
+      activeTarget = keyCenter("Enter");
+    } else if (nextChar) {
+      const info = KP.DATA.CHAR_TO_KEY_INFO[nextChar];
+      if (info) {
+        activeTarget = keyCenter(info.code);
+        if (info.finger === "th") {
+          activeFinger = "lth";
+          shiftFinger = "rth";
+          shiftTarget = anchors.rth;
+          activeTarget = anchors.lth;
+        } else {
+          activeFinger = info.finger;
+        }
+        if (info.shift) {
+          const isLeft = info.finger.startsWith("l");
+          shiftFinger = isLeft ? "rp" : "lp";
+          shiftTarget = keyCenter(isLeft ? "ShiftRight" : "ShiftLeft");
+        }
+      }
+    }
+
+    // Knuckle base positions slightly below bottom edge of keyboard
+    const knuckleY = H + 12;
+    const palmBaseY = totalH + 10;
+    const fw = Math.max(18, Math.min(27, anchors.li.w * 0.56)); // natural finger width
+
+    const fingerDefs = [
+      { id: "lp", hand: "L", kx: anchors.lp.x - 16, ky: knuckleY + 18, w: fw * 0.88, cls: "fg-lp" },
+      { id: "lr", hand: "L", kx: anchors.lr.x - 8, ky: knuckleY + 6, w: fw * 0.96, cls: "fg-lr" },
+      { id: "lm", hand: "L", kx: anchors.lm.x - 4, ky: knuckleY, w: fw, cls: "fg-lm" },
+      { id: "li", hand: "L", kx: anchors.li.x - 2, ky: knuckleY + 4, w: fw, cls: "fg-li" },
+      { id: "lth", hand: "L", kx: anchors.lth.x - 26, ky: knuckleY + 26, w: fw * 1.12, cls: "fg-th", thumb: true },
+      { id: "rth", hand: "R", kx: anchors.rth.x + 26, ky: knuckleY + 26, w: fw * 1.12, cls: "fg-th", thumb: true },
+      { id: "ri", hand: "R", kx: anchors.ri.x + 2, ky: knuckleY + 4, w: fw, cls: "fg-ri" },
+      { id: "rm", hand: "R", kx: anchors.rm.x + 4, ky: knuckleY, w: fw, cls: "fg-rm" },
+      { id: "rr", hand: "R", kx: anchors.rr.x + 8, ky: knuckleY + 6, w: fw * 0.96, cls: "fg-rr" },
+      { id: "rp", hand: "R", kx: anchors.rp.x + 16, ky: knuckleY + 18, w: fw * 0.88, cls: "fg-rp" }
+    ];
+
+    function drawFinger(f, target, mode) {
+      const tx = target.x;
+      const ty = target.y;
+      const dx = tx - f.kx;
+      const dy = ty - f.ky;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const hw = f.w / 2;
+      const tipR = hw * 0.92;
+
+      // Slight organic curve midpoint for realistic hand silhouette
+      const curve = f.thumb ? (f.hand === "L" ? 7 : -7) : (f.hand === "L" ? 3 : -3);
+      const mx = (f.kx + tx) / 2 + nx * curve;
+      const my = (f.ky + ty) / 2 + ny * curve;
+
+      // Outline path: knuckle-left -> curved shaft -> rounded fingertip arc -> curved shaft -> knuckle-right
+      const kLx = f.kx + nx * (hw * 1.08);
+      const kLy = f.ky + ny * (hw * 1.08);
+      const kRx = f.kx - nx * (hw * 1.08);
+      const kRy = f.ky - ny * (hw * 1.08);
+      const tLx = tx + nx * tipR;
+      const tLy = ty + ny * tipR;
+      const tRx = tx - nx * tipR;
+      const tRy = ty - ny * tipR;
+
+      const d = [
+        `M ${kLx.toFixed(1)} ${kLy.toFixed(1)}`,
+        `Q ${(mx + nx * hw).toFixed(1)} ${(my + ny * hw).toFixed(1)} ${tLx.toFixed(1)} ${tLy.toFixed(1)}`,
+        `A ${tipR.toFixed(1)} ${tipR.toFixed(1)} 0 0 1 ${tRx.toFixed(1)} ${tRy.toFixed(1)}`,
+        `Q ${(mx - nx * hw).toFixed(1)} ${(my - ny * hw).toFixed(1)} ${kRx.toFixed(1)} ${kRy.toFixed(1)}`
+      ].join(" ");
+
+      // Subtle fingertip nail outline
+      const ux = dx / len;
+      const uy = dy / len;
+      const nailX = tx - ux * (tipR * 0.25);
+      const nailY = ty - uy * (tipR * 0.25);
+      const nR = tipR * 0.56;
+      const nailPath = `M ${(nailX + nx * nR).toFixed(1)} ${(nailY + ny * nR).toFixed(1)} A ${nR.toFixed(1)} ${nR.toFixed(1)} 0 0 1 ${(nailX - nx * nR).toFixed(1)} ${(nailY - ny * nR).toFixed(1)}`;
+
+      const isActive = mode === "active";
+      const isShift = mode === "shift";
+      const stateCls = isActive ? "is-active" : isShift ? "is-shift" : "is-rest";
+
+      return `<g class="ho-finger ${f.cls} ${stateCls}">
+        <path class="ho-outline" d="${d}" />
+        <path class="ho-nail" d="${nailPath}" />
+        ${isActive ? `<circle class="ho-dot" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(tipR * 0.36).toFixed(1)}" />` : ""}
+      </g>`;
+    }
+
+    // Smooth palm wrist silhouettes for Left & Right hands
+    const lpX = anchors.lp.x - 32;
+    const liX = anchors.lth.x - 6;
+    const leftPalm = `M ${lpX.toFixed(1)} ${palmBaseY} Q ${(lpX - 4).toFixed(1)} ${(knuckleY + 14).toFixed(1)} ${(anchors.lp.x - 24).toFixed(1)} ${(knuckleY + 18).toFixed(1)} M ${liX.toFixed(1)} ${palmBaseY} Q ${(liX + 6).toFixed(1)} ${(knuckleY + 26).toFixed(1)} ${(anchors.lth.x - 20).toFixed(1)} ${(knuckleY + 24).toFixed(1)}`;
+
+    const rpX = anchors.rp.x + 32;
+    const riX = anchors.rth.x + 6;
+    const rightPalm = `M ${rpX.toFixed(1)} ${palmBaseY} Q ${(rpX + 4).toFixed(1)} ${(knuckleY + 14).toFixed(1)} ${(anchors.rp.x + 24).toFixed(1)} ${(knuckleY + 18).toFixed(1)} M ${riX.toFixed(1)} ${palmBaseY} Q ${(riX - 6).toFixed(1)} ${(knuckleY + 26).toFixed(1)} ${(anchors.rth.x + 20).toFixed(1)} ${(knuckleY + 24).toFixed(1)}`;
+
+    // Draw resting fingers first, then shift/active fingers on top so highlight is always crystal clear
+    const resting = [];
+    const highlighted = [];
+    fingerDefs.forEach((f) => {
+      if (f.id === activeFinger && activeTarget) {
+        highlighted.push(drawFinger(f, activeTarget, "active"));
+      } else if (f.id === shiftFinger && shiftTarget) {
+        const isSpacePair = nextChar === " ";
+        highlighted.push(drawFinger(f, shiftTarget, isSpacePair ? "active" : "shift"));
+      } else {
+        resting.push(drawFinger(f, anchors[f.id], "rest"));
+      }
+    });
+
+    svgEl.innerHTML = `
+      <g class="ho-palms">
+        <path d="${leftPalm}" />
+        <path d="${rightPalm}" />
+      </g>
+      ${resting.join("")}
+      ${highlighted.join("")}
     `;
   }
 
-  function highlightNext(container, nextChar, fingerHintEl, handContainer) {
+  function highlightNext(container, nextChar, fingerHintEl, handOverlayEl, showOverlay = true) {
     if (!container) return;
     container.querySelectorAll(".vk-next, .vk-next-shift").forEach((el) => {
       el.classList.remove("vk-next", "vk-next-shift");
     });
 
-    if (handContainer) {
-      handContainer.querySelectorAll(".h-finger").forEach((el) => {
-        el.classList.remove("is-active", "is-shift");
-      });
-    }
-
-    const centerBadge = handContainer ? handContainer.querySelector("#handCenterBadge") : null;
-
     if (!nextChar) {
       if (fingerHintEl) fingerHintEl.textContent = "Complete";
-      if (centerBadge) {
-        centerBadge.className = "hand-center-badge";
-        centerBadge.innerHTML = `<span class="hc-key">✓</span><span class="hc-label">Done</span>`;
-      }
+      renderHandOverlay(container, handOverlayEl, null, showOverlay);
       return;
     }
 
     if (nextChar === "\n") {
       const enterEl = container.querySelector('[data-code="Enter"]');
       if (enterEl) enterEl.classList.add("vk-next");
-      if (handContainer) handContainer.querySelector('[data-finger="rp"]')?.classList.add("is-active");
-      if (fingerHintEl) fingerHintEl.innerHTML = `Next: <span class="hint-chip fg-rp">Enter · Right Pinky</span>`;
-      if (centerBadge) {
-        centerBadge.className = "hand-center-badge fg-rp";
-        centerBadge.innerHTML = `<span class="hc-key">↵</span><span class="hc-label">Right Pinky</span>`;
-      }
+      if (fingerHintEl) fingerHintEl.innerHTML = `Next: <span class="hint-chip fg-rp">Enter</span> <span class="hint-finger fg-rp">Right Pinky</span>`;
+      renderHandOverlay(container, handOverlayEl, nextChar, showOverlay);
       return;
     }
 
     const info = KP.DATA.CHAR_TO_KEY_INFO[nextChar];
     if (!info) {
       if (fingerHintEl) fingerHintEl.textContent = `Next: ${nextChar}`;
-      if (centerBadge) {
-        centerBadge.className = "hand-center-badge";
-        centerBadge.innerHTML = `<span class="hc-key">${nextChar}</span><span class="hc-label">Type key</span>`;
-      }
+      renderHandOverlay(container, handOverlayEl, null, showOverlay);
       return;
     }
 
@@ -182,20 +283,9 @@ KP.Keyboard = (function () {
     if (info.shift) {
       const isLeftHand = info.finger.startsWith("l");
       const shiftCode = isLeftHand ? "ShiftRight" : "ShiftLeft";
-      const shiftFinger = isLeftHand ? "rp" : "lp";
       const shiftEl = container.querySelector(`[data-code="${shiftCode}"]`);
       if (shiftEl) shiftEl.classList.add("vk-next-shift");
-      if (handContainer) handContainer.querySelector(`[data-finger="${shiftFinger}"]`)?.classList.add("is-shift");
       shiftText = isLeftHand ? " + R. Shift" : " + L. Shift";
-    }
-
-    if (handContainer) {
-      if (info.finger === "th") {
-        handContainer.querySelector('[data-finger="lth"]')?.classList.add("is-active");
-        handContainer.querySelector('[data-finger="rth"]')?.classList.add("is-active");
-      } else {
-        handContainer.querySelector(`[data-finger="${info.finger}"]`)?.classList.add("is-active");
-      }
     }
 
     const niceChar = nextChar === " " ? "Space" : nextChar;
@@ -205,7 +295,7 @@ KP.Keyboard = (function () {
       info.finger === "th"
         ? "Thumb tap"
         : rowIdx === 0
-          ? "Reach top number row"
+          ? "Top number row"
           : rowIdx === 1
             ? "Reach up"
             : rowIdx === 2
@@ -219,10 +309,7 @@ KP.Keyboard = (function () {
       fingerHintEl.innerHTML = `Next: <span class="hint-chip ${fgCls}">${niceChar === " " ? "Space" : niceChar}</span> <span class="hint-finger ${fgCls}">${fName}${shiftText}</span>${rowCue ? ` <span class="hint-cue">· ${rowCue}</span>` : ""}`;
     }
 
-    if (centerBadge) {
-      centerBadge.className = `hand-center-badge ${fgCls}`;
-      centerBadge.innerHTML = `<span class="hc-key">${niceChar === "Space" ? "␣" : niceChar}</span><span class="hc-label">${fName}${shiftText ? " + Shift" : ""}</span>`;
-    }
+    renderHandOverlay(container, handOverlayEl, nextChar, showOverlay);
   }
 
   function flashKey(container, code, isOk) {
@@ -239,7 +326,7 @@ KP.Keyboard = (function () {
 
   return {
     render,
-    renderHandGuide,
+    renderHandOverlay,
     highlightNext,
     flashKey
   };

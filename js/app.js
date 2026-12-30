@@ -68,8 +68,9 @@
     imeWarning: $("imeWarning"),
     quoteAuthor: $("quoteAuthor"),
     vkSection: $("vkSection"),
+    vkStage: $("vkStage"),
     virtualKeyboard: $("virtualKeyboard"),
-    handGuideWrap: $("handGuideWrap"),
+    handOverlay: $("handOverlay"),
     handGuideToggle: $("handGuideToggle"),
     fingerHint: $("fingerHint"),
     fingerColorsToggle: $("fingerColorsToggle"),
@@ -154,7 +155,7 @@
     el.vkSection.hidden = !s.showKeyboard;
     el.fingerColorsToggle.checked = !!s.fingerColors;
     el.handGuideToggle.checked = !!s.showHandGuide;
-    el.handGuideWrap.hidden = !s.showHandGuide;
+    el.vkStage.classList.toggle("no-hands", !s.showHandGuide);
 
     const soundOn = s.soundProfile !== "off" && s.soundVolume > 0;
     $("soundIconOn").hidden = !soundOn;
@@ -167,15 +168,17 @@
     el.botSpeedSelect.value = String(s.botWpm || 55);
 
     KP.Keyboard.render(el.virtualKeyboard, { fingerColors: s.fingerColors, heatmap: false });
-    KP.Keyboard.renderHandGuide(el.handGuideWrap);
-    if (state.session) {
-      KP.Keyboard.highlightNext(
-        el.virtualKeyboard,
-        state.session.targetText[state.session.typed.length],
-        el.fingerHint,
-        el.handGuideWrap
-      );
-    }
+    requestAnimationFrame(() => {
+      if (state.session) {
+        KP.Keyboard.highlightNext(
+          el.virtualKeyboard,
+          state.session.targetText[state.session.typed.length],
+          el.fingerHint,
+          el.handOverlay,
+          s.showHandGuide
+        );
+      }
+    });
 
     el.streakCount.textContent = `${KP.Storage.getStreak()}d`;
   }
@@ -553,8 +556,10 @@
     el.typingInput.value = "";
     focusStage();
 
-    KP.Keyboard.highlightNext(el.virtualKeyboard, cfg.targetText[0], el.fingerHint, el.handGuideWrap);
-    requestAnimationFrame(() => updateCaret(false));
+    requestAnimationFrame(() => {
+      updateCaret(false);
+      KP.Keyboard.highlightNext(el.virtualKeyboard, cfg.targetText[0], el.fingerHint, el.handOverlay, state.settings.showHandGuide);
+    });
   }
 
   function renderTargetText() {
@@ -769,7 +774,7 @@
 
     const info = KP.DATA.CHAR_TO_KEY_INFO[ch];
     KP.Keyboard.flashKey(el.virtualKeyboard, keyCodeForFlash || (info && info.code), ok || s.strictMode === "blind");
-    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[s.typed.length], el.fingerHint, el.handGuideWrap);
+    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[s.typed.length], el.fingerHint, el.handOverlay, state.settings.showHandGuide);
 
     updateCaret(true);
 
@@ -806,7 +811,7 @@
 
     KP.Audio.playKey(state.settings.soundProfile, state.settings.soundVolume, false, true);
     KP.Keyboard.flashKey(el.virtualKeyboard, "Backspace", true);
-    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[idx], el.fingerHint, el.handGuideWrap);
+    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[idx], el.fingerHint, el.handOverlay, state.settings.showHandGuide);
     updateCaret(true);
   }
 
@@ -1938,8 +1943,18 @@
       renderCmdList();
     });
 
-    // Window resize recalculates caret position cleanly
-    window.addEventListener("resize", () => updateCaret(false));
+    // Window resize recalculates caret & reaching hand overlay cleanly
+    window.addEventListener("resize", () => {
+      updateCaret(false);
+      if (state.session) {
+        KP.Keyboard.renderHandOverlay(
+          el.virtualKeyboard,
+          el.handOverlay,
+          state.session.targetText[state.session.typed.length],
+          state.settings.showHandGuide
+        );
+      }
+    });
   }
 
   /* -------------------- Bootstrap -------------------- */
