@@ -229,11 +229,14 @@
     const isArena = viewName === "test" || viewName === "race";
     $("viewArena").classList.toggle("active", isArena);
     $("viewPractice").classList.toggle("active", viewName === "practice");
+    $("viewEnglish").classList.toggle("active", viewName === "english");
     $("viewCustom").classList.toggle("active", viewName === "custom");
     $("viewStats").classList.toggle("active", viewName === "stats");
 
     if (viewName === "practice") {
       renderPracticeView();
+    } else if (viewName === "english") {
+      if (window.KP && KP.English) KP.English.init();
     } else if (viewName === "custom") {
       renderCustomLibrary();
     } else if (viewName === "stats") {
@@ -258,6 +261,7 @@
   function showArenaForContext() {
     document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
     $("viewPractice").classList.remove("active");
+    $("viewEnglish").classList.remove("active");
     $("viewCustom").classList.remove("active");
     $("viewStats").classList.remove("active");
     $("viewArena").classList.add("active");
@@ -1328,6 +1332,13 @@
       { label: "Live Test — Code (Python)", tag: "mode", run: () => { state.mode = "code"; updateSetting({ codeLang: "python" }); switchView("test"); } },
       { label: "Open Bot Race", tag: "view", run: () => switchView("race") },
       { label: "Open Practice Studio", tag: "view", run: () => switchView("practice") },
+      { label: "English: Grammar Lab & Error Fix", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("grammar"); } },
+      { label: "English: Vocabulary & SRS Flashcards", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("vocab"); } },
+      { label: "English: Speaking & Pronunciation Coach", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("speaking"); } },
+      { label: "English: Idioms & Phrasal Verbs", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("expressions"); } },
+      { label: "English: Writing Lab & Style Coach", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("writing"); } },
+      { label: "English: Listening Dictation Test", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("dictation"); } },
+      { label: "English: Sentence Builder (Scramble)", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("scramble"); } },
       { label: "Start Adaptive Weak-Key Drill", tag: "drill", run: () => launchWeakDrill() },
       { label: "Open Custom Text & Import", tag: "view", run: () => switchView("custom") },
       { label: "Open Analytics & Heatmap", tag: "view", run: () => switchView("stats") },
@@ -1538,6 +1549,7 @@
 
     el.ctxExitBtn.addEventListener("click", () => {
       if (state.activeLesson || state.activeWeakDrill) switchView("practice");
+      else if (state.activeCustom && state.activeCustom.returnTo === "english") switchView("english");
       else if (state.activeCustom) switchView("custom");
       else switchView("test");
     });
@@ -1907,6 +1919,17 @@
       startNewSession();
     }
   }
+
+  // Public bridge so English Studio can launch any passage directly in the Typing Arena
+  window.KP = window.KP || {};
+  KP.startCustomPassage = function (title, text, badge) {
+    state.activeCustom = { title: `${badge ? badge + " · " : ""}${title}`, text, returnTo: "english" };
+    state.activeLesson = null;
+    state.activeWeakDrill = false;
+    state.mode = "custom";
+    showArenaForContext();
+    startNewSession();
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

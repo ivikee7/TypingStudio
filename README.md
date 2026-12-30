@@ -14,6 +14,14 @@ A fast, zero-dependency, full-featured typing practice studio and live speed tes
 - **Guided Practice Studio**:
   - Structured multi-tier curriculum (Home Row, Top Row, Bottom Row, Numbers, Punctuation & Symbols, Bigrams/Trigrams, Code & CLI).
   - **Adaptive Weak-Key Drills** generated automatically from your slowest and most frequently missed keys.
+- **English Fluency Studio (Spoken + Written + Grammar)**:
+  - **Grammar Lab**: 7 core topics (Tenses, Articles, Prepositions, Agreement, Conditionals, Passive & Modals, Confusables) with explanations + Fix-the-Sentence typing drills.
+  - **Vocabulary Builder (CEFR B1–C2)**: Spaced-repetition (SRS) flashcards with IPA, spoken vs. formal written examples, audio pronunciation, and quiz mode.
+  - **Speaking & Pronunciation Coach**: Real-life dialogues (Job Interview, Standup, Networking, Travel, Support), US/UK Web Speech playback (0.7x–1.15x), live microphone clarity scoring (Chrome/Edge/Safari), minimal pairs, and tongue twisters.
+  - **Idioms, Phrasal Verbs & Collocations**: Searchable deck with common traps and audio examples.
+  - **Writing Lab & Live Coach**: Prompts, timer, readability score (Flesch), lexical richness, filler-word detection, passive-voice hints, and phrasing upgrades.
+  - **Listening Dictation & Sentence Builder**: Audio-to-text dictation with word-by-word diff grading + scrambled sentence builder.
+  - One-click **Type in Arena** bridge sends any sentence, dialogue, idiom, or writing draft straight into KeyPulse.
 - **Custom Text & File Import**:
   - Paste any text or upload `.txt` / `.md` files right in your browser (saved locally).
 - **Interactive On-Screen Keyboard**:

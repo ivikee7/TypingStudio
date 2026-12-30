@@ -9,6 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/english.css" />
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -30,6 +31,7 @@
         <nav class="nav-tabs" aria-label="Primary navigation">
           <button class="nav-tab active" data-view="test">Live Test</button>
           <button class="nav-tab" data-view="practice">Practice</button>
+          <button class="nav-tab" data-view="english">English</button>
           <button class="nav-tab" data-view="race">Bot Race</button>
           <button class="nav-tab" data-view="custom">Custom</button>
           <button class="nav-tab" data-view="stats">Analytics</button>
@@ -302,6 +304,36 @@
         <div id="lessonsContainer" class="lessons-container"></div>
       </section>
 
+      <!-- ==================== VIEW: ENGLISH STUDIO ==================== -->
+      <section class="view" id="viewEnglish" aria-label="English practice studio">
+        <div class="section-header">
+          <div>
+            <h2>English Fluency Studio</h2>
+            <p class="section-sub">Master grammar, CEFR vocabulary, spoken pronunciation, idioms, writing style, listening dictation, and sentence structure — integrated directly with the typing arena.</p>
+          </div>
+        </div>
+
+        <div class="eng-stats-strip" id="engStatsStrip"></div>
+
+        <div class="eng-subnav" role="tablist" aria-label="English practice modes">
+          <button class="eng-tab active" data-eng-tab="grammar">Grammar Lab</button>
+          <button class="eng-tab" data-eng-tab="vocab">Vocabulary (SRS)</button>
+          <button class="eng-tab" data-eng-tab="speaking">Speaking &amp; Voice</button>
+          <button class="eng-tab" data-eng-tab="expressions">Idioms &amp; Phrasals</button>
+          <button class="eng-tab" data-eng-tab="writing">Writing Coach</button>
+          <button class="eng-tab" data-eng-tab="dictation">Dictation</button>
+          <button class="eng-tab" data-eng-tab="scramble">Sentence Builder</button>
+        </div>
+
+        <div class="eng-panel active" id="eng-grammar"></div>
+        <div class="eng-panel" id="eng-vocab"></div>
+        <div class="eng-panel" id="eng-speaking"></div>
+        <div class="eng-panel" id="eng-expressions"></div>
+        <div class="eng-panel" id="eng-writing"></div>
+        <div class="eng-panel" id="eng-dictation"></div>
+        <div class="eng-panel" id="eng-scramble"></div>
+      </section>
+
       <!-- ==================== VIEW: CUSTOM TEXT ==================== -->
       <section class="view" id="viewCustom" aria-label="Custom text typing">
         <div class="section-header">
@@ -545,6 +577,8 @@
   <script src="./js/engine.js" defer></script>
   <script src="./js/charts.js" defer></script>
   <script src="./js/keyboard.js" defer></script>
+  <script src="./js/english-data.js" defer></script>
+  <script src="./js/english.js" defer></script>
   <script src="./js/app.js" defer></script>
 </body>
 </html>
