@@ -1642,12 +1642,14 @@
       const [type, val] = btn.dataset.sub.split(":");
       if (type === "time") {
         if (val === "custom") {
-          const input = prompt("Enter custom duration in minutes (e.g. 3, 15, 30) or seconds with 's' (e.g. 45s). Max 60m:", "15");
+          const maxSec = (window.KP_CONFIG && KP_CONFIG.MAX_CUSTOM_DURATION_SEC) || 3600;
+          const maxMin = Math.round(maxSec / 60);
+          const input = prompt(`Enter custom duration in minutes (e.g. 3, 15, 30) or seconds with 's' (e.g. 45s). Max ${maxMin}m:`, "15");
           if (!input) return;
           const trimmed = input.trim().toLowerCase();
           const sec = trimmed.endsWith("s") ? parseInt(trimmed, 10) : parseInt(trimmed, 10) * 60;
-          if (!Number.isFinite(sec) || sec < 10 || sec > 3600) {
-            return showToast("Enter between 10s and 60 minutes");
+          if (!Number.isFinite(sec) || sec < 10 || sec > maxSec) {
+            return showToast(`Enter between 10s and ${maxMin} minutes`);
           }
           updateSetting({ timeDuration: sec });
         } else {

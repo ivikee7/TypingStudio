@@ -6,12 +6,24 @@
   <title>KeyPulse — Typing Practice &amp; Live Test</title>
   <meta name="description" content="Professional typing practice studio, live WPM speed tests, bot races, adaptive weak-key drills, keystroke replay, and deep analytics. Hostable directly on GitHub Pages." />
   <meta name="theme-color" content="#0f131b" />
-  <!-- Google Tag Manager -->
-  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-  })(window,document,'script','dataLayer','GTM-KMX2Q6DV');</script>
+  <!-- Runtime Config (static equivalent of .env) -->
+  <script src="./js/config.js"></script>
+  <!-- Google Tag Manager (configured via js/config.js → GTM_ID) -->
+  <script>
+    (function (w, d, s, l) {
+      var cfg = w.KP_CONFIG || {};
+      var id = cfg.GTM_ID;
+      if (!id || (cfg.FEATURES && cfg.FEATURES.GTM_ENABLED === false)) return;
+      w[l] = w[l] || [];
+      w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+      var f = d.getElementsByTagName(s)[0],
+        j = d.createElement(s),
+        dl = l !== "dataLayer" ? "&l=" + l : "";
+      j.async = true;
+      j.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(id) + dl;
+      f.parentNode.insertBefore(j, f);
+    })(window, document, "script", "dataLayer");
+  </script>
   <!-- End Google Tag Manager -->
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -19,7 +31,7 @@
   <link rel="stylesheet" href="./css/home.css" />
 </head>
 <body>
-  <!-- Google Tag Manager (noscript) -->
+  <!-- Google Tag Manager (noscript fallback; id matches js/config.js) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KMX2Q6DV"
   height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->

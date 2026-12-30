@@ -85,7 +85,8 @@ KP.Storage = (function () {
   }
 
   function saveHistory(arr) {
-    writeJSON(KEYS.history, arr.slice(0, 500));
+    const limit = (window.KP_CONFIG && KP_CONFIG.HISTORY_LIMIT) || 500;
+    writeJSON(KEYS.history, arr.slice(0, limit));
   }
 
   function getKeyStats() {
@@ -377,11 +378,12 @@ KP.Storage = (function () {
   }
 
   function getDailyGoalMin() {
+    const def = (window.KP_CONFIG && KP_CONFIG.DEFAULT_DAILY_GOAL_MIN) || 30;
     try {
-      const v = parseInt(localStorage.getItem(KEYS.dailyGoalMin) || "30", 10);
-      return Number.isFinite(v) && v >= 5 && v <= 180 ? v : 30;
+      const v = parseInt(localStorage.getItem(KEYS.dailyGoalMin) || String(def), 10);
+      return Number.isFinite(v) && v >= 5 && v <= 180 ? v : def;
     } catch {
-      return 30;
+      return def;
     }
   }
 

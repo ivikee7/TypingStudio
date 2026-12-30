@@ -2,9 +2,20 @@
 window.KP = window.KP || {};
 
 KP.Live = (function () {
-  function fetchWithTimeout(url, ms = 6000) {
+  function getApiCfg() {
+    const cfg = window.KP_CONFIG || {};
+    return {
+      enabled: !(cfg.FEATURES && cfg.FEATURES.LIVE_FEEDS === false),
+      quoteUrl: (cfg.LIVE_API && cfg.LIVE_API.QUOTE_URL) || "https://dummyjson.com/quotes/random",
+      wikiUrl: (cfg.LIVE_API && cfg.LIVE_API.WIKI_SUMMARY_URL) || "https://en.wikipedia.org/api/rest_v1/page/random/summary",
+      timeoutMs: (cfg.LIVE_API && cfg.LIVE_API.TIMEOUT_MS) || 6000
+    };
+  }
+
+  function fetchWithTimeout(url, ms) {
+    const api = getApiCfg();
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
+    const timer = setTimeout(() => ctrl.abort(), ms || api.timeoutMs);
     return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
   }
 
@@ -21,8 +32,10 @@ KP.Live = (function () {
 
   // Fresh quote from public CORS-friendly API (falls back to local quotes)
   async function fetchLiveQuote() {
+    const api = getApiCfg();
     try {
-      const res = await fetchWithTimeout("https://dummyjson.com/quotes/random");
+      if (!api.enabled) throw new Error("Live feeds disabled");
+      const res = await fetchWithTimeout(api.quoteUrl, api.timeoutMs);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       const text = sanitizeTypingText(data.quote);
@@ -46,8 +59,10 @@ KP.Live = (function () {
 
   // Fresh real-world reading paragraph from Wikipedia REST API (falls back to local prose)
   async function fetchLiveWikiParagraph() {
+    const api = getApiCfg();
     try {
-      const res = await fetchWithTimeout("https://en.wikipedia.org/api/rest_v1/page/random/summary");
+      if (!api.enabled) throw new Error("Live feeds disabled");
+      const res = await fetchWithTimeout(api.wikiUrl, api.timeoutMs);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       const extract = sanitizeTypingText(data.extract);
