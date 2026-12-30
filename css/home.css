@@ -290,15 +290,41 @@
 .nav-tabs::-webkit-scrollbar { display: none; }
 .nav-tab { white-space: nowrap; }
 
+.home-hero > *,
+.home-bottom-grid > *,
+.quick-grid > * {
+  min-width: 0;
+}
+
 @media (max-width: 900px) {
   .home-hero,
   .home-bottom-grid { grid-template-columns: 1fr; }
+  .home-hero { padding: 20px; }
   .quick-grid { grid-template-columns: repeat(2, 1fr); }
   .help-grid { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 560px) {
-  .quick-grid { grid-template-columns: 1fr; }
+@media (max-width: 600px) {
+  .home-hero { padding: 16px; border-radius: 15px; }
+  .hero-title { font-size: 1.42rem; }
+  .hero-desc { font-size: 0.88rem; margin-bottom: 14px; }
+  .hero-cta-row { flex-direction: column; align-items: stretch; }
+  .hero-cta-row .btn { width: 100%; }
+  .quick-grid { grid-template-columns: 1fr; gap: 10px; }
+  .quick-card { padding: 14px 15px; }
   .badge-grid { grid-template-columns: repeat(2, 1fr); }
-  .hero-title { font-size: 1.45rem; }
+  .daily-card { padding: 15px; }
+  .daily-quote { font-size: 0.85rem; }
+}
+
+@media (max-width: 440px) {
+  .goal-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 14px;
+    gap: 12px;
+  }
+  .goal-info { width: 100%; }
+  .goal-meta { justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .badge-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
 }

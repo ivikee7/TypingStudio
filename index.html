@@ -2,7 +2,7 @@
 <html lang="en" data-theme="midnight">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>TypingStudio — Free Typing Test &amp; Touch Typing Practice Online (WPM)</title>
   <meta name="description" content="Take a free online typing speed test and practice touch typing with live WPM, accuracy tracking, translucent hand finger guide, unlimited free practice, bot races, coding drills, keystroke replay, and analytics. No signup required." />
   <meta name="keywords" content="typing test, free typing test, typing practice, WPM test, touch typing, typing speed test, online typing practice, keyboard typing test, coding typing practice, typing trainer, typing game, bot race typing, finger placement guide, 1 minute typing test, 2 minute typing test, 10 minute typing test, unlimited typing practice, typing accuracy test, keystroke replay, TypingStudio" />
@@ -569,7 +569,9 @@
             <h3>Keyboard Accuracy Heatmap</h3>
             <span class="muted-small">Hover any key for exact accuracy &amp; latency</span>
           </div>
-          <div id="analyticsKeyboard" class="vk-board vk-heatmap"></div>
+          <div class="table-scroll">
+            <div id="analyticsKeyboard" class="vk-board vk-heatmap" style="min-width:580px"></div>
+          </div>
           <div class="vk-heat-legend">
             <span><i class="swatch h0"></i> 100%</span>
             <span><i class="swatch h1"></i> 96–99%</span>
