@@ -8,7 +8,7 @@
 
   const state = {
     settings: KP.Storage.getSettings(),
-    view: "test", // test | practice | race | custom | stats
+    view: "home", // home | test | practice | english | race | custom | stats
     mode: "time", // time | words | quote | paragraph | code | practice | custom | race
     activeLesson: null,
     activeCustom: null,
@@ -85,6 +85,7 @@
     resCombo: $("resCombo"),
     resLessonBanner: $("resLessonBanner"),
     resRaceBanner: $("resRaceBanner"),
+    resCoachCallout: $("resCoachCallout"),
     resultsChart: $("resultsChart"),
     resMissedKeys: $("resMissedKeys"),
     resSlowBigrams: $("resSlowBigrams"),
@@ -227,13 +228,16 @@
     });
 
     const isArena = viewName === "test" || viewName === "race";
+    $("viewHome").classList.toggle("active", viewName === "home");
     $("viewArena").classList.toggle("active", isArena);
     $("viewPractice").classList.toggle("active", viewName === "practice");
     $("viewEnglish").classList.toggle("active", viewName === "english");
     $("viewCustom").classList.toggle("active", viewName === "custom");
     $("viewStats").classList.toggle("active", viewName === "stats");
 
-    if (viewName === "practice") {
+    if (viewName === "home") {
+      if (window.KP && KP.Home) KP.Home.render();
+    } else if (viewName === "practice") {
       renderPracticeView();
     } else if (viewName === "english") {
       if (window.KP && KP.English) KP.English.init();
@@ -260,6 +264,7 @@
 
   function showArenaForContext() {
     document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
+    $("viewHome").classList.remove("active");
     $("viewPractice").classList.remove("active");
     $("viewEnglish").classList.remove("active");
     $("viewCustom").classList.remove("active");
@@ -987,6 +992,22 @@
       el.resRaceBanner.hidden = true;
     }
 
+    // Smart coaching insight
+    const tip = window.KP && KP.Home ? KP.Home.getCoachingTip(record, session.runKeyStats) : null;
+    if (tip) {
+      el.resCoachCallout.hidden = false;
+      el.resCoachCallout.innerHTML = `<span><strong>Coach Tip:</strong> ${esc(tip.text)}</span><button class="mini-btn" id="resCoachBtn">${esc(tip.actionLabel)}</button>`;
+      $("resCoachBtn").onclick = () => {
+        if (tip.action === "retry") startNewSession(true);
+        else if (tip.action === "weak") launchWeakDrill();
+        else if (tip.action === "pace") { updateSetting({ paceMode: "pb" }); startNewSession(false); }
+        else if (tip.action === "60s") { state.mode = "time"; updateSetting({ timeDuration: 60 }); startNewSession(false); }
+        else if (tip.action === "english") switchView("english");
+      };
+    } else {
+      el.resCoachCallout.hidden = true;
+    }
+
     // SVG WPM & Error chart
     KP.Charts.renderTimelineChart(el.resultsChart, record.buckets);
 
@@ -1322,6 +1343,8 @@
   /* -------------------- Command Palette -------------------- */
   function buildCommands() {
     const cmds = [
+      { label: "Go to Home Dashboard", tag: "view", run: () => switchView("home") },
+      { label: "Open Quick Guide & Help", tag: "modal", run: () => ($("helpModal").hidden = false) },
       { label: "Live Test — Time 15s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 15 }); switchView("test"); } },
       { label: "Live Test — Time 30s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 30 }); switchView("test"); } },
       { label: "Live Test — Time 60s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 60 }); switchView("test"); } },
@@ -1435,7 +1458,13 @@
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
-    $("brandBtn").addEventListener("click", () => switchView("test"));
+    $("brandBtn").addEventListener("click", () => switchView("home"));
+
+    $("helpBtn").addEventListener("click", () => ($("helpModal").hidden = false));
+    $("closeHelpBtn").addEventListener("click", () => ($("helpModal").hidden = true));
+    $("helpModal").addEventListener("click", (e) => {
+      if (e.target === $("helpModal")) $("helpModal").hidden = true;
+    });
 
     $("cmdPaletteBtn").addEventListener("click", openCmdPalette);
     $("settingsBtn").addEventListener("click", openSettings);
@@ -1641,6 +1670,17 @@
 
       if (!el.settingsModal.hidden) {
         if (e.key === "Escape") el.settingsModal.hidden = true;
+        return;
+      }
+
+      if (!$("helpModal").hidden) {
+        if (e.key === "Escape") $("helpModal").hidden = true;
+        return;
+      }
+
+      if (e.key === "?" && !isFormField && !$("viewArena").classList.contains("active")) {
+        e.preventDefault();
+        $("helpModal").hidden = false;
         return;
       }
 
@@ -1913,22 +1953,37 @@
     const challenge = checkUrlChallenge();
     if (challenge) {
       state.mode = challenge.mode || "time";
+      showArenaForContext();
       startNewSession(false, challenge);
       showToast("Loaded shared challenge!");
     } else {
-      startNewSession();
+      switchView("home");
     }
   }
 
-  // Public bridge so English Studio can launch any passage directly in the Typing Arena
+  // Public bridge so English Studio & Home can launch any passage or navigate cleanly
   window.KP = window.KP || {};
   KP.startCustomPassage = function (title, text, badge) {
-    state.activeCustom = { title: `${badge ? badge + " · " : ""}${title}`, text, returnTo: "english" };
+    state.activeCustom = { title: `${badge ? badge + " · " : ""}${title}`, text, returnTo: badge === "English" ? "english" : undefined };
     state.activeLesson = null;
     state.activeWeakDrill = false;
     state.mode = "custom";
     showArenaForContext();
     startNewSession();
+  };
+  KP.navigate = function (dest) {
+    if (dest === "weak") return launchWeakDrill();
+    if (dest === "code") {
+      state.mode = "code";
+      state.activeLesson = null;
+      state.activeCustom = null;
+      state.activeWeakDrill = false;
+      showArenaForContext();
+      startNewSession();
+      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.view === "test"));
+      return;
+    }
+    switchView(dest);
   };
 
   if (document.readyState === "loading") {

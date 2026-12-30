@@ -10,6 +10,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./css/styles.css" />
   <link rel="stylesheet" href="./css/english.css" />
+  <link rel="stylesheet" href="./css/home.css" />
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -29,10 +30,11 @@
         </button>
 
         <nav class="nav-tabs" aria-label="Primary navigation">
-          <button class="nav-tab active" data-view="test">Live Test</button>
+          <button class="nav-tab active" data-view="home">Home</button>
+          <button class="nav-tab" data-view="test">Test</button>
           <button class="nav-tab" data-view="practice">Practice</button>
           <button class="nav-tab" data-view="english">English</button>
-          <button class="nav-tab" data-view="race">Bot Race</button>
+          <button class="nav-tab" data-view="race">Race</button>
           <button class="nav-tab" data-view="custom">Custom</button>
           <button class="nav-tab" data-view="stats">Analytics</button>
         </nav>
@@ -54,6 +56,9 @@
         <button class="icon-btn" id="zenBtn" title="Toggle Zen Mode" aria-label="Toggle Zen Mode">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
+        <button class="icon-btn" id="helpBtn" title="Quick Guide &amp; Shortcuts (?)" aria-label="Quick Guide">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
         <button class="icon-btn" id="settingsBtn" title="Settings &amp; Themes" aria-label="Settings">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -61,8 +66,11 @@
     </header>
 
     <main class="main-content">
+      <!-- ==================== VIEW: HOME HUB ==================== -->
+      <section class="view active" id="viewHome" aria-label="Home dashboard"></section>
+
       <!-- ==================== VIEW: ARENA (Live Test / Practice Active / Bot Race / Custom Active) ==================== -->
-      <section class="view active" id="viewArena" aria-label="Typing arena">
+      <section class="view" id="viewArena" aria-label="Typing arena">
         <!-- Test Configuration Bar -->
         <div class="config-bar" id="configBar">
           <div class="config-group" id="modeGroup">
@@ -245,6 +253,7 @@
 
           <div class="results-banner" id="resLessonBanner" hidden></div>
           <div class="results-banner race-podium" id="resRaceBanner" hidden></div>
+          <div class="coach-callout" id="resCoachCallout" hidden></div>
 
           <div class="chart-card">
             <div class="card-head"><h3>Speed &amp; Error Timeline</h3></div>
@@ -559,6 +568,55 @@
     </div>
   </div>
 
+  <!-- ==================== HELP & GUIDE MODAL ==================== -->
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="modal-head">
+        <h3 id="helpTitle">Quick Guide &amp; Touch Typing Basics</h3>
+        <button class="icon-btn" id="closeHelpBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="help-grid">
+          <div class="help-card">
+            <h4>Home Row Hand Posture</h4>
+            <ul class="help-list">
+              <li>Left hand rests on <strong>A · S · D · F</strong> (index on F bump).</li>
+              <li>Right hand rests on <strong>J · K · L · ;</strong> (index on J bump).</li>
+              <li>Both thumbs rest lightly above the <strong>Spacebar</strong>.</li>
+              <li>Keep wrists straight, eyes on screen, and return fingers home after every reach.</li>
+            </ul>
+          </div>
+          <div class="help-card">
+            <h4>Keyboard Shortcuts</h4>
+            <ul class="help-list">
+              <li><strong>Tab</strong> — Instant restart (same text)</li>
+              <li><strong>Tab + Enter</strong> — Generate new text</li>
+              <li><strong>Esc</strong> — Pause / resume test</li>
+              <li><strong>Ctrl + K</strong> — Quick Command Palette</li>
+              <li><strong>?</strong> — Open this Quick Guide</li>
+            </ul>
+          </div>
+          <div class="help-card">
+            <h4>Accuracy Before Speed</h4>
+            <ul class="help-list">
+              <li>Net WPM = <strong>(correct chars / 5) ÷ minutes</strong>.</li>
+              <li>Aim for <strong>96%+ accuracy</strong> first — speed follows relaxed rhythm automatically.</li>
+              <li>Use the <strong>Weak-Key Drill</strong> and <strong>Speaking Coach</strong> daily for balanced mastery.</li>
+            </ul>
+          </div>
+          <div class="help-card">
+            <h4>Privacy &amp; Offline Backup</h4>
+            <ul class="help-list">
+              <li>100% browser-based — no account required, zero data sent to servers.</li>
+              <li>Export/restore your entire history anytime in <strong>Analytics → Backup JSON</strong>.</li>
+              <li>Microphone scoring uses your browser's built-in Speech API (Chrome/Edge/Safari).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== COMMAND PALETTE ==================== -->
   <div class="modal-backdrop" id="cmdModal" hidden>
     <div class="modal cmd-modal" role="dialog" aria-modal="true" aria-label="Command palette">
@@ -579,6 +637,7 @@
   <script src="./js/keyboard.js" defer></script>
   <script src="./js/english-data.js" defer></script>
   <script src="./js/english.js" defer></script>
+  <script src="./js/home.js" defer></script>
   <script src="./js/app.js" defer></script>
 </body>
 </html>
