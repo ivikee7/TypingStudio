@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeyPulse — Typing Practice &amp; Live Test</title>
+  <meta name="description" content="Full-featured typing practice studio, live speed tests, bot races, adaptive weak-key drills, keystroke replay, and deep analytics. Hostable directly on GitHub Pages." />
+  <meta name="theme-color" content="#0f131b" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell" id="appShell">
+    <!-- Top Header -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <button class="brand" id="brandBtn" title="Return to Live Test">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 6v12M5 12l6.5-6M8.5 9l4.5 9" />
+              <line x1="17.5" y1="6" x2="17.5" y2="18" />
+            </svg>
+          </span>
+          <span class="brand-name">KeyPulse</span>
+        </button>
+
+        <nav class="nav-tabs" aria-label="Primary navigation">
+          <button class="nav-tab active" data-view="test">Live Test</button>
+          <button class="nav-tab" data-view="practice">Practice</button>
+          <button class="nav-tab" data-view="race">Bot Race</button>
+          <button class="nav-tab" data-view="custom">Custom</button>
+          <button class="nav-tab" data-view="stats">Analytics</button>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <div class="streak-pill" id="streakPill" title="Daily practice streak">
+          <span class="streak-dot" aria-hidden="true"></span>
+          <span id="streakCount">0d</span>
+        </div>
+        <button class="icon-btn" id="cmdPaletteBtn" title="Command Palette (Ctrl+K)" aria-label="Command Palette">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <kbd class="kbd-hint">Ctrl+K</kbd>
+        </button>
+        <button class="icon-btn" id="soundQuickBtn" title="Toggle Sound" aria-label="Toggle Sound">
+          <svg id="soundIconOn" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="soundIconOff" hidden viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button class="icon-btn" id="zenBtn" title="Toggle Zen Mode" aria-label="Toggle Zen Mode">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="Settings &amp; Themes" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== VIEW: ARENA (Live Test / Practice Active / Bot Race / Custom Active) ==================== -->
+      <section class="view active" id="viewArena" aria-label="Typing arena">
+        <!-- Test Configuration Bar -->
+        <div class="config-bar" id="configBar">
+          <div class="config-group" id="modeGroup">
+            <button class="cfg-btn" data-toggle="punctuation" title="Include punctuation &amp; capitals">@ punct</button>
+            <button class="cfg-btn" data-toggle="numbers" title="Include numbers"># num</button>
+            <button class="cfg-btn" data-toggle="symbols" title="Include symbols">$ sym</button>
+          </div>
+          <span class="cfg-divider"></span>
+          <div class="config-group" id="primaryModes">
+            <button class="cfg-btn active" data-mode="time">time</button>
+            <button class="cfg-btn" data-mode="words">words</button>
+            <button class="cfg-btn" data-mode="quote">quote</button>
+            <button class="cfg-btn" data-mode="paragraph">prose</button>
+            <button class="cfg-btn" data-mode="code">code</button>
+          </div>
+          <span class="cfg-divider"></span>
+          <div class="config-group" id="subModeGroup"></div>
+        </div>
+
+        <!-- Secondary Banner (Challenge / Active Lesson / Difficulty / Strict Mode) -->
+        <div class="meta-bar" id="metaBar">
+          <div class="meta-pills" id="metaPills">
+            <button class="meta-chip" id="diffChip" title="Cycle word difficulty">diff: <strong id="diffLabel">medium</strong></button>
+            <button class="meta-chip" id="strictChip" title="Cycle challenge rule">rule: <strong id="strictLabel">normal</strong></button>
+            <button class="meta-chip" id="paceChip" title="Cycle pace / ghost caret">pace: <strong id="paceLabel">off</strong></button>
+            <button class="meta-chip" id="shareChallengeBtn" title="Copy shareable challenge link">share link</button>
+          </div>
+          <div class="active-context-banner" id="activeContextBanner" hidden>
+            <span class="ctx-badge" id="ctxBadge">Lesson</span>
+            <span class="ctx-title" id="ctxTitle"></span>
+            <button class="ctx-exit" id="ctxExitBtn">Back</button>
+          </div>
+        </div>
+
+        <!-- Live Bot Race Track (visible in race mode) -->
+        <div class="race-track" id="raceTrack" hidden>
+          <div class="race-header">
+            <span class="race-title">Live Bot Race</span>
+            <div class="race-controls">
+              <label for="botSpeedSelect">Rival speed:</label>
+              <select id="botSpeedSelect" class="mini-select">
+                <option value="35">Beginner (35 WPM)</option>
+                <option value="55" selected>Steady (55 WPM)</option>
+                <option value="75">Fast (75 WPM)</option>
+                <option value="95">Pro (95 WPM)</option>
+                <option value="120">Elite (120 WPM)</option>
+              </select>
+            </div>
+          </div>
+          <div class="race-lanes" id="raceLanes"></div>
+        </div>
+
+        <!-- Live HUD -->
+        <div class="live-hud" id="liveHud">
+          <div class="hud-left">
+            <div class="hud-primary" id="hudPrimary">30</div>
+            <div class="hud-primary-label" id="hudPrimaryLabel">seconds</div>
+          </div>
+          <div class="hud-metrics">
+            <div class="hud-stat"><span id="hudWpm">0</span><small>wpm</small></div>
+            <div class="hud-stat"><span id="hudRaw">0</span><small>raw</small></div>
+            <div class="hud-stat"><span id="hudAcc">100%</span><small>acc</small></div>
+            <div class="hud-stat"><span id="hudStreak">0</span><small>combo</small></div>
+            <div class="hud-stat"><span id="hudErrors">0</span><small>err</small></div>
+          </div>
+        </div>
+
+        <!-- Progress Rail -->
+        <div class="progress-rail" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="progress-pace" id="progressPace" hidden></div>
+        </div>
+
+        <!-- Typing Stage -->
+        <div class="stage-wrapper" id="stageWrapper">
+          <div class="status-badges">
+            <span class="warn-badge" id="capsWarning" hidden>Caps Lock is ON</span>
+            <span class="warn-badge" id="imeWarning" hidden>IME Active</span>
+          </div>
+
+          <input
+            type="text"
+            id="typingInput"
+            class="hidden-input"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            aria-label="Typing test input"
+          />
+
+          <div class="typing-stage" id="typingStage" tabindex="0" role="textbox" aria-multiline="true" aria-label="Text to type">
+            <div class="text-viewport" id="textViewport">
+              <div class="text-content" id="textContent"></div>
+              <div class="caret bar" id="caret" aria-hidden="true"></div>
+              <div class="pace-caret" id="paceCaret" aria-hidden="true" hidden></div>
+            </div>
+
+            <div class="blur-overlay" id="blurOverlay" hidden>
+              <div class="blur-card">Click or press any key to focus &amp; resume</div>
+            </div>
+
+            <div class="pause-overlay" id="pauseOverlay" hidden>
+              <div class="pause-card">
+                <h3>Paused</h3>
+                <p>Press <kbd>Esc</kbd> or click Resume to continue.</p>
+                <div class="pause-actions">
+                  <button class="btn primary" id="resumeBtn">Resume</button>
+                  <button class="btn" id="pauseRestartBtn">Restart</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="quote-author" id="quoteAuthor" hidden></div>
+
+          <!-- Stage Action Row -->
+          <div class="stage-actions">
+            <button class="action-btn" id="restartBtn" title="Restart same text (Tab)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>Restart</span>
+            </button>
+            <button class="action-btn" id="newTextBtn" title="Generate new text (Tab+Enter)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              <span>New Text</span>
+            </button>
+            <button class="action-btn" id="pauseBtn" title="Pause / Resume (Esc)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              <span>Pause</span>
+            </button>
+            <button class="action-btn" id="toggleKbBtn" title="Show/Hide On-Screen Keyboard">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></svg>
+              <span>Keyboard</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- On-Screen Keyboard -->
+        <div class="vk-section" id="vkSection">
+          <div class="vk-meta">
+            <span id="fingerHint" class="finger-hint">Press any key to start</span>
+            <label class="vk-toggle">
+              <input type="checkbox" id="fingerColorsToggle" checked />
+              <span>Finger guide</span>
+            </label>
+          </div>
+          <div id="virtualKeyboard" class="vk-board"></div>
+        </div>
+
+        <!-- Subtle Shortcut Bar -->
+        <div class="shortcut-bar" id="shortcutBar">
+          <span><kbd>Tab</kbd> restart</span>
+          <span><kbd>Tab</kbd>+<kbd>Enter</kbd> new text</span>
+          <span><kbd>Esc</kbd> pause</span>
+          <span><kbd>Ctrl</kbd>+<kbd>K</kbd> command palette</span>
+        </div>
+
+        <!-- ==================== RESULTS PANEL ==================== -->
+        <div class="results-panel" id="resultsPanel" hidden>
+          <div class="results-top">
+            <div class="results-hero">
+              <div class="hero-tag-row">
+                <span class="hero-label">NET WPM</span>
+                <span class="pb-badge" id="resPbBadge" hidden>NEW PB</span>
+                <span class="sd-badge" id="resSuddenBadge" hidden>SUDDEN DEATH</span>
+              </div>
+              <div class="hero-wpm" id="resWpm">0</div>
+              <div class="hero-sub" id="resModeLabel">time 30s · medium</div>
+            </div>
+
+            <div class="results-stat-grid">
+              <div class="r-stat"><span>accuracy</span><strong id="resAcc">100%</strong></div>
+              <div class="r-stat"><span>raw wpm</span><strong id="resRaw">0</strong></div>
+              <div class="r-stat"><span>consistency</span><strong id="resCons">100%</strong></div>
+              <div class="r-stat"><span>time</span><strong id="resTime">30s</strong></div>
+              <div class="r-stat"><span>characters</span><strong id="resChars" title="correct / incorrect / extra / missed">0/0/0/0</strong></div>
+              <div class="r-stat"><span>max combo</span><strong id="resCombo">0</strong></div>
+            </div>
+          </div>
+
+          <div class="results-banner" id="resLessonBanner" hidden></div>
+          <div class="results-banner race-podium" id="resRaceBanner" hidden></div>
+
+          <div class="chart-card">
+            <div class="card-head"><h3>Speed &amp; Error Timeline</h3></div>
+            <div id="resultsChart"></div>
+          </div>
+
+          <div class="diagnostics-row">
+            <div class="diag-card">
+              <h4>Missed Keys</h4>
+              <div class="chip-list" id="resMissedKeys"></div>
+            </div>
+            <div class="diag-card">
+              <h4>Slowest Bigrams</h4>
+              <div class="chip-list" id="resSlowBigrams"></div>
+            </div>
+          </div>
+
+          <!-- Keystroke Replay Card -->
+          <div class="replay-card" id="replayCard">
+            <div class="replay-head">
+              <h4>Keystroke Replay</h4>
+              <div class="replay-controls">
+                <button class="mini-btn" id="replayPlayBtn">Play</button>
+                <select id="replaySpeedSelect" class="mini-select">
+                  <option value="1">1x</option>
+                  <option value="2" selected>2x</option>
+                  <option value="4">4x</option>
+                </select>
+                <span class="replay-clock" id="replayClock">0.0s</span>
+              </div>
+            </div>
+            <input type="range" id="replayScrub" min="0" max="100" value="0" class="replay-scrub" aria-label="Replay timeline" />
+            <div class="replay-output" id="replayOutput"></div>
+          </div>
+
+          <div class="results-actions">
+            <button class="btn primary" id="resNextBtn">Next Test</button>
+            <button class="btn" id="resRetryBtn">Repeat Same Text</button>
+            <button class="btn" id="resWeakDrillBtn">Practice Weak Keys</button>
+            <button class="btn" id="resShareCardBtn">Download PNG Card</button>
+            <button class="btn" id="resCopyBtn">Copy Summary</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: PRACTICE STUDIO ==================== -->
+      <section class="view" id="viewPractice" aria-label="Practice studio">
+        <div class="section-header">
+          <div>
+            <h2>Guided Practice Studio</h2>
+            <p class="section-sub">Structured touch-typing curriculum with star mastery plus adaptive drills tailored to your weak keys.</p>
+          </div>
+          <button class="btn primary" id="launchAdaptiveBtn">Start Adaptive Weak-Key Drill</button>
+        </div>
+
+        <div class="weak-banner" id="practiceWeakBanner"></div>
+        <div id="lessonsContainer" class="lessons-container"></div>
+      </section>
+
+      <!-- ==================== VIEW: CUSTOM TEXT ==================== -->
+      <section class="view" id="viewCustom" aria-label="Custom text typing">
+        <div class="section-header">
+          <div>
+            <h2>Custom Text &amp; File Import</h2>
+            <p class="section-sub">Paste any article, notes, or code snippet — or upload a local <code>.txt</code> / <code>.md</code> file. Nothing ever leaves your browser.</p>
+          </div>
+        </div>
+
+        <div class="custom-grid">
+          <div class="card">
+            <label class="field-label" for="customTitleInput">Title (optional)</label>
+            <input type="text" id="customTitleInput" class="text-input" placeholder="e.g., Biology Chapter 4 Notes" />
+
+            <label class="field-label" for="customTextInput">Text to practice</label>
+            <textarea id="customTextInput" class="text-area" rows="9" placeholder="Paste or type your custom passage here..."></textarea>
+
+            <div class="custom-actions">
+              <label class="btn" for="customFileInput">Upload .txt / .md</label>
+              <input type="file" id="customFileInput" accept=".txt,.md,.js,.py,.ts,.html,.css,.json" hidden />
+              <button class="btn" id="saveCustomBtn">Save to Library</button>
+              <button class="btn primary" id="startCustomBtn">Start Typing</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Saved Library</h3>
+              <span class="muted-small" id="customCount">0 saved</span>
+            </div>
+            <div id="customLibraryList" class="custom-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: ANALYTICS ==================== -->
+      <section class="view" id="viewStats" aria-label="Analytics and history">
+        <div class="section-header">
+          <div>
+            <h2>Analytics &amp; Progress</h2>
+            <p class="section-sub">All stats are stored locally in your browser with full JSON/CSV backup.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn" id="exportCsvBtn">Export CSV</button>
+            <button class="btn" id="exportJsonBtn">Backup JSON</button>
+            <label class="btn" for="importJsonInput">Import JSON</label>
+            <input type="file" id="importJsonInput" accept=".json" hidden />
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="analytics-two-col">
+          <div class="card">
+            <div class="card-head"><h3>WPM Trend</h3></div>
+            <div id="trendChart"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Activity (Last 14 Weeks)</h3></div>
+            <div id="activityHeatmap"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Keyboard Accuracy Heatmap</h3>
+            <span class="muted-small">Hover any key for exact accuracy &amp; latency</span>
+          </div>
+          <div id="analyticsKeyboard" class="vk-board vk-heatmap"></div>
+          <div class="vk-heat-legend">
+            <span><i class="swatch h0"></i> 100%</span>
+            <span><i class="swatch h1"></i> 96–99%</span>
+            <span><i class="swatch h2"></i> 90–95%</span>
+            <span><i class="swatch h3"></i> 80–89%</span>
+            <span><i class="swatch h4"></i> &lt;80%</span>
+            <span><i class="swatch none"></i> No data</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Key-by-Key Breakdown</h3>
+            <select id="keySortSelect" class="mini-select">
+              <option value="err">Sort: Error Rate</option>
+              <option value="latency">Sort: Slowest Latency</option>
+              <option value="total">Sort: Most Practiced</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>Accuracy</th>
+                  <th>Hits</th>
+                  <th>Misses</th>
+                  <th>Avg Latency</th>
+                </tr>
+              </thead>
+              <tbody id="keyStatsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Recent Test History</h3>
+            <input type="search" id="historySearch" class="mini-input" placeholder="Filter by mode..." />
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Mode</th>
+                  <th>WPM</th>
+                  <th>Raw</th>
+                  <th>Acc</th>
+                  <th>Cons.</th>
+                  <th>Time</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h3 id="settingsTitle">Preferences &amp; Themes</h3>
+        <button class="icon-btn" id="closeSettingsBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-block">
+          <div class="setting-title">Color Theme</div>
+          <div class="theme-grid" id="themeGrid"></div>
+        </div>
+
+        <div class="setting-grid">
+          <div class="setting-row">
+            <label for="setFontFamily">Font family</label>
+            <select id="setFontFamily" class="mini-select">
+              <option value="mono">Monospace (Crisp)</option>
+              <option value="serif">Editorial Serif</option>
+              <option value="sans">Clean Sans</option>
+              <option value="dyslexic">Wide-Spaced Reading</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label for="setFontSize">Typing font size</label>
+            <select id="setFontSize" class="mini-select">
+              <option value="sm">Small</option>
+              <option value="md">Medium</option>
+              <option value="lg">Large</option>
+              <option value="xl">Extra Large</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label for="setCaretStyle">Caret style</label>
+            <select id="setCaretStyle" class="mini-select">
+              <option value="bar">Thin Bar</option>
+              <option value="block">Solid Block</option>
+              <option value="underline">Underline</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label for="setSmoothCaret">Smooth caret glide</label>
+            <input type="checkbox" id="setSmoothCaret" />
+          </div>
+          <div class="setting-row">
+            <label for="setFocusMode">Focus mode (fade chrome)</label>
+            <input type="checkbox" id="setFocusMode" />
+          </div>
+          <div class="setting-row">
+            <label for="setLiveWpm">Show live WPM while typing</label>
+            <input type="checkbox" id="setLiveWpm" />
+          </div>
+          <div class="setting-row">
+            <label for="setPaceWpm">Custom pace caret WPM</label>
+            <input type="number" id="setPaceWpm" class="mini-input num-input" min="15" max="220" step="5" />
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-title">Synthesized Keyboard Audio</div>
+          <div class="setting-grid">
+            <div class="setting-row">
+              <label for="setSoundProfile">Key sound profile</label>
+              <select id="setSoundProfile" class="mini-select">
+                <option value="thock">Creamy Thock</option>
+                <option value="click">Mechanical Click</option>
+                <option value="typewriter">Soft Typewriter</option>
+                <option value="tick">Subtle Tick</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="setSoundVolume">Volume</label>
+              <input type="range" id="setSoundVolume" min="0" max="1" step="0.05" />
+            </div>
+            <div class="setting-row">
+              <label for="setSoundError">Error feedback tone</label>
+              <input type="checkbox" id="setSoundError" />
+            </div>
+            <div class="setting-row">
+              <label for="setSoundComplete">Finish chime</label>
+              <input type="checkbox" id="setSoundComplete" />
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-block danger-zone">
+          <div class="setting-title">Local Data</div>
+          <button class="btn danger" id="clearDataBtn">Reset All Stats &amp; History</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COMMAND PALETTE ==================== -->
+  <div class="modal-backdrop" id="cmdModal" hidden>
+    <div class="modal cmd-modal" role="dialog" aria-modal="true" aria-label="Command palette">
+      <input type="text" id="cmdInput" class="cmd-input" placeholder="Type a command, mode, theme, or lesson..." autocomplete="off" />
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Scripts (classic deferred order works on GitHub Pages, local server, AND file://) -->
+  <script src="./js/data.js" defer></script>
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/engine.js" defer></script>
+  <script src="./js/charts.js" defer></script>
+  <script src="./js/keyboard.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>

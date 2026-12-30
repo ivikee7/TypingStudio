@@ -1,0 +1,16 @@
+{
+  "name": "KeyPulse — Typing Practice & Live Test",
+  "short_name": "KeyPulse",
+  "description": "Full-featured typing practice studio, live speed tests, bot races, adaptive weak-key drills, and deep analytics.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f1219",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

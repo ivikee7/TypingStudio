@@ -1,0 +1,1916 @@
+/* KeyPulse — Main UI Controller & Application Orchestrator */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const state = {
+    settings: KP.Storage.getSettings(),
+    view: "test", // test | practice | race | custom | stats
+    mode: "time", // time | words | quote | paragraph | code | practice | custom | race
+    activeLesson: null,
+    activeCustom: null,
+    activeWeakDrill: false,
+    session: null,
+    charSpans: [],
+    rafId: null,
+    tabArmed: false,
+    tabTimer: null,
+    isComposing: false,
+    lastResult: null,
+    lastEvents: [],
+    replay: { timer: null, playing: false, index: 0 },
+    bots: [],
+    cmdSelected: 0,
+    cmdItems: []
+  };
+
+  /* -------------------- DOM Refs -------------------- */
+  const el = {
+    appShell: $("appShell"),
+    streakCount: $("streakCount"),
+    configBar: $("configBar"),
+    metaBar: $("metaBar"),
+    metaPills: $("metaPills"),
+    subModeGroup: $("subModeGroup"),
+    diffLabel: $("diffLabel"),
+    strictLabel: $("strictLabel"),
+    paceLabel: $("paceLabel"),
+    activeContextBanner: $("activeContextBanner"),
+    ctxBadge: $("ctxBadge"),
+    ctxTitle: $("ctxTitle"),
+    ctxExitBtn: $("ctxExitBtn"),
+    raceTrack: $("raceTrack"),
+    raceLanes: $("raceLanes"),
+    botSpeedSelect: $("botSpeedSelect"),
+    liveHud: $("liveHud"),
+    hudPrimary: $("hudPrimary"),
+    hudPrimaryLabel: $("hudPrimaryLabel"),
+    hudWpm: $("hudWpm"),
+    hudRaw: $("hudRaw"),
+    hudAcc: $("hudAcc"),
+    hudStreak: $("hudStreak"),
+    hudErrors: $("hudErrors"),
+    progressFill: $("progressFill"),
+    progressPace: $("progressPace"),
+    stageWrapper: $("stageWrapper"),
+    typingInput: $("typingInput"),
+    typingStage: $("typingStage"),
+    textViewport: $("textViewport"),
+    textContent: $("textContent"),
+    caret: $("caret"),
+    paceCaret: $("paceCaret"),
+    blurOverlay: $("blurOverlay"),
+    pauseOverlay: $("pauseOverlay"),
+    capsWarning: $("capsWarning"),
+    imeWarning: $("imeWarning"),
+    quoteAuthor: $("quoteAuthor"),
+    vkSection: $("vkSection"),
+    virtualKeyboard: $("virtualKeyboard"),
+    fingerHint: $("fingerHint"),
+    fingerColorsToggle: $("fingerColorsToggle"),
+    shortcutBar: $("shortcutBar"),
+    resultsPanel: $("resultsPanel"),
+    resPbBadge: $("resPbBadge"),
+    resSuddenBadge: $("resSuddenBadge"),
+    resWpm: $("resWpm"),
+    resModeLabel: $("resModeLabel"),
+    resAcc: $("resAcc"),
+    resRaw: $("resRaw"),
+    resCons: $("resCons"),
+    resTime: $("resTime"),
+    resChars: $("resChars"),
+    resCombo: $("resCombo"),
+    resLessonBanner: $("resLessonBanner"),
+    resRaceBanner: $("resRaceBanner"),
+    resultsChart: $("resultsChart"),
+    resMissedKeys: $("resMissedKeys"),
+    resSlowBigrams: $("resSlowBigrams"),
+    replayPlayBtn: $("replayPlayBtn"),
+    replaySpeedSelect: $("replaySpeedSelect"),
+    replayClock: $("replayClock"),
+    replayScrub: $("replayScrub"),
+    replayOutput: $("replayOutput"),
+    lessonsContainer: $("lessonsContainer"),
+    practiceWeakBanner: $("practiceWeakBanner"),
+    customTitleInput: $("customTitleInput"),
+    customTextInput: $("customTextInput"),
+    customFileInput: $("customFileInput"),
+    customLibraryList: $("customLibraryList"),
+    customCount: $("customCount"),
+    kpiGrid: $("kpiGrid"),
+    trendChart: $("trendChart"),
+    activityHeatmap: $("activityHeatmap"),
+    analyticsKeyboard: $("analyticsKeyboard"),
+    keyStatsBody: $("keyStatsBody"),
+    keySortSelect: $("keySortSelect"),
+    historyBody: $("historyBody"),
+    historySearch: $("historySearch"),
+    settingsModal: $("settingsModal"),
+    themeGrid: $("themeGrid"),
+    cmdModal: $("cmdModal"),
+    cmdInput: $("cmdInput"),
+    cmdList: $("cmdList"),
+    toast: $("toast"),
+    confettiCanvas: $("confettiCanvas")
+  };
+
+  /* -------------------- Utilities -------------------- */
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.toast.hidden = true), 2400);
+  }
+
+  function applySettings() {
+    const s = state.settings;
+    document.documentElement.setAttribute("data-theme", s.theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    const themeObj = KP.DATA.THEMES.find((t) => t.id === s.theme);
+    if (metaTheme && themeObj) metaTheme.setAttribute("content", themeObj.swatches[0]);
+
+    const fontMap = {
+      mono: "var(--font-mono)",
+      serif: "var(--font-serif)",
+      sans: "var(--font-ui)",
+      dyslexic: '"Verdana", "Trebuchet MS", var(--font-ui)'
+    };
+    const sizeMap = { sm: "1.2rem", md: "1.38rem", lg: "1.55rem", xl: "1.82rem" };
+    document.documentElement.style.setProperty("--font-typing", fontMap[s.fontFamily] || fontMap.mono);
+    document.documentElement.style.setProperty("--typing-size", sizeMap[s.fontSize] || sizeMap.lg);
+
+    el.caret.className = `caret ${s.caretStyle || "bar"}${s.smoothCaret ? " smooth" : ""}`;
+    document.body.classList.toggle("focus-enabled", !!s.focusMode);
+    document.body.classList.toggle("zen-mode", !!s.zenMode);
+    document.body.classList.toggle("hide-live-wpm", !s.showLiveWpm);
+
+    el.vkSection.hidden = !s.showKeyboard;
+    el.fingerColorsToggle.checked = !!s.fingerColors;
+
+    const soundOn = s.soundProfile !== "off" && s.soundVolume > 0;
+    $("soundIconOn").hidden = !soundOn;
+    $("soundIconOff").hidden = soundOn;
+
+    el.diffLabel.textContent = s.difficulty;
+    el.strictLabel.textContent = s.strictMode;
+    el.paceLabel.textContent =
+      s.paceMode === "off" ? "off" : s.paceMode === "pb" ? "PB ghost" : `${s.paceWpm} wpm`;
+    el.botSpeedSelect.value = String(s.botWpm || 55);
+
+    KP.Keyboard.render(el.virtualKeyboard, { fingerColors: s.fingerColors, heatmap: false });
+    if (state.session) {
+      KP.Keyboard.highlightNext(
+        el.virtualKeyboard,
+        state.session.targetText[state.session.typed.length],
+        el.fingerHint
+      );
+    }
+
+    el.streakCount.textContent = `${KP.Storage.getStreak()}d`;
+  }
+
+  function updateConfigUI() {
+    document.querySelectorAll("[data-toggle]").forEach((btn) => {
+      const k = btn.dataset.toggle;
+      btn.classList.toggle("active", !!state.settings[k]);
+    });
+
+    document.querySelectorAll("#primaryModes .cfg-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+
+    const isTimeOrWords = state.mode === "time" || state.mode === "words" || state.mode === "race";
+    $("modeGroup").style.display = isTimeOrWords ? "flex" : "none";
+
+    // Build submode options
+    let html = "";
+    if (state.mode === "time") {
+      [15, 30, 60, 120].forEach((sec) => {
+        html += `<button class="cfg-btn ${state.settings.timeDuration === sec ? "active" : ""}" data-sub="time:${sec}">${sec}</button>`;
+      });
+      const isCustom = ![15, 30, 60, 120].includes(state.settings.timeDuration);
+      html += `<button class="cfg-btn ${isCustom ? "active" : ""}" data-sub="time:custom">${isCustom ? state.settings.timeDuration + "s" : "custom"}</button>`;
+    } else if (state.mode === "words") {
+      [10, 25, 50, 100].forEach((n) => {
+        html += `<button class="cfg-btn ${state.settings.wordCount === n ? "active" : ""}" data-sub="words:${n}">${n}</button>`;
+      });
+      const isCustom = ![10, 25, 50, 100].includes(state.settings.wordCount);
+      html += `<button class="cfg-btn ${isCustom ? "active" : ""}" data-sub="words:custom">${isCustom ? state.settings.wordCount : "custom"}</button>`;
+    } else if (state.mode === "quote") {
+      ["all", "short", "medium", "long"].forEach((q) => {
+        html += `<button class="cfg-btn ${state.settings.quoteLength === q ? "active" : ""}" data-sub="quote:${q}">${q}</button>`;
+      });
+    } else if (state.mode === "code") {
+      [
+        ["javascript", "JS"],
+        ["typescript", "TS"],
+        ["python", "Py"],
+        ["htmlcss", "HTML/CSS"],
+        ["bash", "CLI/SQL"]
+      ].forEach(([id, label]) => {
+        html += `<button class="cfg-btn ${state.settings.codeLang === id ? "active" : ""}" data-sub="code:${id}">${label}</button>`;
+      });
+    }
+    el.subModeGroup.innerHTML = html;
+  }
+
+  /* -------------------- View Routing -------------------- */
+  function switchView(viewName) {
+    stopReplay();
+    state.view = viewName;
+    document.querySelectorAll(".nav-tab").forEach((t) => {
+      t.classList.toggle("active", t.dataset.view === viewName);
+    });
+
+    const isArena = viewName === "test" || viewName === "race";
+    $("viewArena").classList.toggle("active", isArena);
+    $("viewPractice").classList.toggle("active", viewName === "practice");
+    $("viewCustom").classList.toggle("active", viewName === "custom");
+    $("viewStats").classList.toggle("active", viewName === "stats");
+
+    if (viewName === "practice") {
+      renderPracticeView();
+    } else if (viewName === "custom") {
+      renderCustomLibrary();
+    } else if (viewName === "stats") {
+      renderAnalyticsView();
+    } else if (viewName === "race") {
+      state.activeLesson = null;
+      state.activeCustom = null;
+      state.activeWeakDrill = false;
+      state.mode = "race";
+      startNewSession();
+    } else if (viewName === "test") {
+      if (state.mode === "race" || state.mode === "practice" || state.mode === "custom") {
+        state.mode = "time";
+      }
+      state.activeLesson = null;
+      state.activeCustom = null;
+      state.activeWeakDrill = false;
+      startNewSession();
+    }
+  }
+
+  function showArenaForContext() {
+    document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
+    $("viewPractice").classList.remove("active");
+    $("viewCustom").classList.remove("active");
+    $("viewStats").classList.remove("active");
+    $("viewArena").classList.add("active");
+  }
+
+  /* -------------------- Session Builder -------------------- */
+  function buildSessionConfig(forceSame = false, overrideSeed = null, overrideChallenge = null) {
+    const s = state.settings;
+    const prev = state.session;
+
+    if (forceSame && prev) {
+      return {
+        mode: prev.mode,
+        subMode: prev.subMode,
+        duration: prev.duration,
+        targetText: prev.targetText,
+        author: prev.author,
+        title: prev.title,
+        seed: prev.seed,
+        lessonId: prev.lessonId,
+        targetWpm: prev.targetWpm,
+        targetAcc: prev.targetAcc,
+        strictMode: s.strictMode
+      };
+    }
+
+    if (overrideChallenge) {
+      const c = overrideChallenge;
+      const seed = c.seed || KP.Engine.generateSeed();
+      if (c.mode === "time") {
+        return {
+          mode: "time",
+          subMode: `${c.duration || 30}s`,
+          duration: c.duration || 30,
+          seed,
+          strictMode: s.strictMode,
+          targetText: KP.Engine.generateWordsText({
+            count: Math.max(90, Math.round((c.duration || 30) * 3.2)),
+            difficulty: c.diff || s.difficulty,
+            punctuation: !!c.punct,
+            numbers: !!c.num,
+            symbols: !!c.sym,
+            seed
+          })
+        };
+      }
+      if (c.mode === "words") {
+        return {
+          mode: "words",
+          subMode: `${c.count || 25}`,
+          seed,
+          strictMode: s.strictMode,
+          targetText: KP.Engine.generateWordsText({
+            count: c.count || 25,
+            difficulty: c.diff || s.difficulty,
+            punctuation: !!c.punct,
+            numbers: !!c.num,
+            symbols: !!c.sym,
+            seed
+          })
+        };
+      }
+      if (c.text) {
+        return {
+          mode: "custom",
+          subMode: "challenge",
+          title: c.title || "Shared Challenge",
+          targetText: c.text,
+          strictMode: s.strictMode
+        };
+      }
+    }
+
+    if (state.activeLesson) {
+      return {
+        mode: "practice",
+        subMode: state.activeLesson.title,
+        title: state.activeLesson.title,
+        lessonId: state.activeLesson.id,
+        targetWpm: state.activeLesson.targetWpm,
+        targetAcc: state.activeLesson.targetAcc,
+        targetText: state.activeLesson.text,
+        strictMode: "normal"
+      };
+    }
+
+    if (state.activeWeakDrill) {
+      const weak = KP.Storage.getWeakKeys(6);
+      return {
+        mode: "practice",
+        subMode: "Weak-Key Drill",
+        title: weak.length
+          ? `Weak Keys: ${weak.map((w) => w.char.toUpperCase()).join(", ")}`
+          : "Balanced Accuracy Drill",
+        targetText: KP.Engine.generateWeakKeyDrill(weak, 30),
+        strictMode: "normal"
+      };
+    }
+
+    if (state.activeCustom) {
+      return {
+        mode: "custom",
+        subMode: state.activeCustom.title || "Custom",
+        title: state.activeCustom.title || "Custom Text",
+        targetText: state.activeCustom.text,
+        strictMode: s.strictMode
+      };
+    }
+
+    const seed = overrideSeed || KP.Engine.generateSeed();
+
+    if (state.mode === "race") {
+      return {
+        mode: "race",
+        subMode: `${s.botWpm}wpm`,
+        seed,
+        strictMode: "normal",
+        targetText: KP.Engine.generateWordsText({
+          count: 32,
+          difficulty: s.difficulty,
+          punctuation: s.punctuation,
+          numbers: s.numbers,
+          symbols: s.symbols,
+          seed
+        })
+      };
+    }
+
+    if (state.mode === "time") {
+      const dur = s.timeDuration || 30;
+      const wordEstimate = Math.max(90, Math.round(dur * 3.4));
+      return {
+        mode: "time",
+        subMode: `${dur}s`,
+        duration: dur,
+        seed,
+        strictMode: s.strictMode,
+        targetText: KP.Engine.generateWordsText({
+          count: wordEstimate,
+          difficulty: s.difficulty,
+          punctuation: s.punctuation,
+          numbers: s.numbers,
+          symbols: s.symbols,
+          seed
+        })
+      };
+    }
+
+    if (state.mode === "words") {
+      const n = s.wordCount || 25;
+      return {
+        mode: "words",
+        subMode: `${n}`,
+        seed,
+        strictMode: s.strictMode,
+        targetText: KP.Engine.generateWordsText({
+          count: n,
+          difficulty: s.difficulty,
+          punctuation: s.punctuation,
+          numbers: s.numbers,
+          symbols: s.symbols,
+          seed
+        })
+      };
+    }
+
+    if (state.mode === "quote") {
+      const pool =
+        s.quoteLength === "all"
+          ? KP.DATA.QUOTES
+          : KP.DATA.QUOTES.filter((q) => q.length === s.quoteLength);
+      const q = pool[Math.floor(Math.random() * pool.length)] || KP.DATA.QUOTES[0];
+      return {
+        mode: "quote",
+        subMode: s.quoteLength,
+        targetText: q.text,
+        author: q.author,
+        strictMode: s.strictMode
+      };
+    }
+
+    if (state.mode === "paragraph") {
+      const p = KP.DATA.PARAGRAPHS[Math.floor(Math.random() * KP.DATA.PARAGRAPHS.length)];
+      return {
+        mode: "paragraph",
+        subMode: p.title,
+        title: p.title,
+        targetText: p.text,
+        strictMode: s.strictMode
+      };
+    }
+
+    if (state.mode === "code") {
+      const snippets = KP.DATA.CODE_SNIPPETS[s.codeLang] || KP.DATA.CODE_SNIPPETS.javascript;
+      const sn = snippets[Math.floor(Math.random() * snippets.length)];
+      return {
+        mode: "code",
+        subMode: s.codeLang,
+        title: `Code · ${s.codeLang}`,
+        targetText: sn,
+        strictMode: s.strictMode
+      };
+    }
+
+    return {
+      mode: "time",
+      subMode: "30s",
+      duration: 30,
+      seed,
+      targetText: KP.Engine.generateWordsText({ count: 90, difficulty: "medium", seed })
+    };
+  }
+
+  function startNewSession(forceSame = false, overrideChallenge = null) {
+    stopLoop();
+    stopReplay();
+    document.body.classList.remove("is-typing");
+
+    const cfg = buildSessionConfig(forceSame, null, overrideChallenge);
+    state.session = KP.Engine.createSession(cfg);
+
+    // Update UI visibility
+    const showCfg = ["time", "words", "quote", "paragraph", "code"].includes(cfg.mode);
+    el.configBar.hidden = !showCfg;
+    el.metaPills.hidden = !showCfg;
+
+    const showBanner = !!state.activeLesson || state.activeWeakDrill || !!state.activeCustom || cfg.mode === "paragraph" || cfg.mode === "code" || !!overrideChallenge;
+    if (state.activeLesson) {
+      el.ctxBadge.textContent = "Lesson";
+      el.ctxTitle.textContent = `${state.activeLesson.title} (Goal: ${state.activeLesson.targetWpm} WPM · ${state.activeLesson.targetAcc}%)`;
+      el.ctxExitBtn.hidden = false;
+      el.activeContextBanner.hidden = false;
+    } else if (state.activeWeakDrill) {
+      el.ctxBadge.textContent = "Adaptive Drill";
+      el.ctxTitle.textContent = cfg.title;
+      el.ctxExitBtn.hidden = false;
+      el.activeContextBanner.hidden = false;
+    } else if (state.activeCustom) {
+      el.ctxBadge.textContent = "Custom";
+      el.ctxTitle.textContent = cfg.title;
+      el.ctxExitBtn.hidden = false;
+      el.activeContextBanner.hidden = false;
+    } else if (overrideChallenge) {
+      el.ctxBadge.textContent = "Challenge";
+      el.ctxTitle.textContent = `Shared ${cfg.mode} test`;
+      el.ctxExitBtn.hidden = false;
+      el.activeContextBanner.hidden = false;
+    } else if (cfg.mode === "code" || cfg.mode === "paragraph") {
+      el.ctxBadge.textContent = cfg.mode;
+      el.ctxTitle.textContent = cfg.title || "";
+      el.ctxExitBtn.hidden = true;
+      el.activeContextBanner.hidden = false;
+    } else {
+      el.activeContextBanner.hidden = true;
+    }
+
+    el.raceTrack.hidden = cfg.mode !== "race";
+    if (cfg.mode === "race") initBots();
+
+    el.resultsPanel.hidden = true;
+    el.liveHud.hidden = false;
+    el.stageWrapper.hidden = false;
+    el.shortcutBar.hidden = false;
+    el.vkSection.hidden = !state.settings.showKeyboard;
+
+    el.typingStage.classList.toggle("code-mode", cfg.mode === "code");
+    el.quoteAuthor.hidden = !cfg.author;
+    el.quoteAuthor.textContent = cfg.author ? `— ${cfg.author}` : "";
+
+    el.pauseOverlay.hidden = true;
+    el.blurOverlay.hidden = true;
+
+    updateConfigUI();
+    renderTargetText();
+    updateHUD(0);
+    el.progressFill.style.width = "0%";
+    el.progressPace.hidden = state.settings.paceMode === "off";
+    el.paceCaret.hidden = state.settings.paceMode === "off";
+    el.textContent.style.transform = "translateY(0px)";
+    state.scrollOffset = 0;
+
+    el.typingInput.value = "";
+    focusStage();
+
+    KP.Keyboard.highlightNext(el.virtualKeyboard, cfg.targetText[0], el.fingerHint);
+    requestAnimationFrame(() => updateCaret(false));
+  }
+
+  function renderTargetText() {
+    const text = state.session.targetText;
+    const frag = document.createDocumentFragment();
+    const spans = [];
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const sp = document.createElement("span");
+      sp.className = ch === "\n" ? "ch nl" : "ch";
+      sp.textContent = ch === "\n" ? "\n" : ch;
+      frag.appendChild(sp);
+      spans.push(sp);
+    }
+
+    el.textContent.innerHTML = "";
+    el.textContent.appendChild(frag);
+    state.charSpans = spans;
+  }
+
+  function updateCaret(isTyping = false) {
+    if (!state.session) return;
+    const idx = Math.min(state.session.typed.length, state.charSpans.length - 1);
+    const sp = state.charSpans[idx];
+    if (!sp) return;
+
+    const x = sp.offsetLeft;
+    const y = sp.offsetTop;
+    const h = sp.offsetHeight || 28;
+    const lineH = parseFloat(getComputedStyle(el.textContent).lineHeight) || h;
+    const isCode = state.session.mode === "code";
+
+    // Snap vertical scroll cleanly to whole lines so no line is half-clipped
+    const visibleLines = isCode ? 6 : 3;
+    const currentLine = Math.floor((y + 2) / lineH);
+    const keepLine = isCode ? 2 : 1; // keep active line on row 2 in 3-line mode
+    const scrollLines = Math.max(0, currentLine - keepLine);
+    const scrollTarget = Math.round(scrollLines * lineH);
+    state.scrollOffset = scrollTarget;
+    el.textContent.style.transform = `translateY(-${scrollTarget}px)`;
+
+    const w = state.settings.caretStyle === "block" || state.settings.caretStyle === "underline"
+      ? Math.max(10, sp.offsetWidth)
+      : 2.5;
+
+    const localY = y - scrollTarget;
+    const topPos = state.settings.caretStyle === "underline" ? localY + h - 3 : localY + 3;
+    el.caret.style.transform = `translate(${x}px, ${topPos}px)`;
+    el.caret.style.height = state.settings.caretStyle === "underline" ? "3px" : `${Math.max(18, h - 6)}px`;
+    el.caret.style.width = `${w}px`;
+    el.caret.classList.toggle("typing", isTyping);
+
+    if (visibleLines === 3 && state.settings.paceMode !== "off") {
+      el.paceCaret.style.opacity = "0.65";
+    }
+  }
+
+  function updatePaceCaret(elapsedSec) {
+    if (!state.session || state.settings.paceMode === "off") return;
+    let targetWpm = state.settings.paceWpm || 60;
+    if (state.settings.paceMode === "pb") {
+      const pbs = KP.Storage.getPersonalBests();
+      const key = KP.Storage.getPBKey(state.session);
+      if (pbs[key]) targetWpm = pbs[key].wpm;
+    }
+
+    const charsExpected = (targetWpm * 5 * elapsedSec) / 60;
+    const idx = Math.min(Math.floor(charsExpected), state.charSpans.length - 1);
+    const sp = state.charSpans[Math.max(0, idx)];
+    if (sp) {
+      const localY = sp.offsetTop - (state.scrollOffset || 0) + 3;
+      const vpH = el.textViewport.clientHeight || 160;
+      const outOfView = localY < -10 || localY > vpH;
+      el.paceCaret.style.opacity = outOfView ? "0" : "0.65";
+      el.paceCaret.style.transform = `translate(${sp.offsetLeft}px, ${localY}px)`;
+      el.paceCaret.style.height = `${Math.max(18, (sp.offsetHeight || 28) - 6)}px`;
+    }
+
+    const totalLen = Math.max(1, state.session.targetText.length);
+    const pct =
+      state.session.mode === "time"
+        ? Math.min(100, (elapsedSec / state.session.duration) * 100)
+        : Math.min(100, (charsExpected / totalLen) * 100);
+    el.progressPace.style.left = `${pct}%`;
+  }
+
+  /* -------------------- Bot Race -------------------- */
+  function initBots() {
+    const base = Number(state.settings.botWpm) || 55;
+    state.bots = [
+      { id: "you", name: "You", cls: "is-you", wpm: 0, progress: 0, finishedAt: null, isYou: true },
+      { id: "b1", name: "PulseBot", cls: "is-bot-1", targetWpm: Math.max(20, Math.round(base * 0.85)), progress: 0, finishedAt: null, wobble: 0.12 },
+      { id: "b2", name: "SwiftType", cls: "is-bot-2", targetWpm: base, progress: 0, finishedAt: null, wobble: 0.08 },
+      { id: "b3", name: "TurboKeys", cls: "is-bot-3", targetWpm: Math.round(base * 1.16), progress: 0, finishedAt: null, wobble: 0.1 }
+    ];
+    renderRaceLanes(0);
+  }
+
+  function renderRaceLanes(elapsedSec) {
+    if (!state.session || state.session.mode !== "race") return;
+    const len = Math.max(1, state.session.targetText.length);
+    const youPct = Math.min(100, (state.session.typed.length / len) * 100);
+    const metrics = KP.Engine.calculateMetrics({
+      targetText: state.session.targetText,
+      typed: state.session.typed,
+      totalKeystrokes: state.session.totalKeystrokes,
+      totalErrors: state.session.totalErrors,
+      elapsedSec,
+      buckets: state.session.buckets
+    });
+
+    state.bots.forEach((b) => {
+      if (b.isYou) {
+        b.progress = youPct;
+        b.wpm = metrics.wpm;
+      } else if (elapsedSec > 0 && b.finishedAt === null) {
+        const wave = 1 + Math.sin(elapsedSec * 1.1 + b.targetWpm) * b.wobble;
+        const chars = (b.targetWpm * wave * 5 * elapsedSec) / 60;
+        b.progress = Math.min(100, (chars / len) * 100);
+        b.wpm = Math.round(b.targetWpm * wave);
+        if (b.progress >= 100) b.finishedAt = elapsedSec;
+      }
+    });
+
+    el.raceLanes.innerHTML = state.bots
+      .map(
+        (b) => `
+      <div class="race-lane">
+        <span class="lane-name ${b.isYou ? "is-you" : ""}">${esc(b.name)}</span>
+        <div class="lane-track"><div class="lane-fill ${b.cls}" style="width:${b.progress.toFixed(1)}%"></div></div>
+        <span class="lane-stat">${b.finishedAt ? `${b.finishedAt.toFixed(1)}s` : `${b.wpm} wpm`}</span>
+      </div>`
+      )
+      .join("");
+  }
+
+  /* -------------------- Typing Input Handler -------------------- */
+  function startIfNeeded() {
+    if (!state.session || state.session.status !== "idle") return;
+    state.session.status = "running";
+    state.session.startedAt = performance.now();
+    state.session.lastKeyTime = state.session.startedAt;
+    document.body.classList.add("is-typing");
+    startLoop();
+  }
+
+  function handleCharInput(ch, keyCodeForFlash = null) {
+    const s = state.session;
+    if (!s || s.status === "finished" || s.status === "paused") return;
+
+    startIfNeeded();
+
+    const now = performance.now();
+    const elapsedSec = KP.Engine.getElapsedSec(s, now);
+    const idx = s.typed.length;
+    if (idx >= s.targetText.length) return;
+
+    const expected = s.targetText[idx];
+    const ok = ch === expected;
+
+    s.typed += ch;
+    s.totalKeystrokes += 1;
+    s.secKeys += 1;
+
+    // Latency & per-key stats
+    const dt = now - (s.lastKeyTime || now);
+    s.lastKeyTime = now;
+    const statKey = expected.toLowerCase();
+    if (!s.runKeyStats[statKey]) {
+      s.runKeyStats[statKey] = { hits: 0, misses: 0, totalMs: 0, countMs: 0 };
+    }
+    if (ok) {
+      s.runKeyStats[statKey].hits += 1;
+      s.streak += 1;
+      s.maxStreak = Math.max(s.maxStreak, s.streak);
+      s.secCorrect += 1;
+    } else {
+      s.runKeyStats[statKey].misses += 1;
+      s.totalErrors += 1;
+      s.secErrors += 1;
+      s.streak = 0;
+    }
+    if (dt > 15 && dt < 2000) {
+      s.runKeyStats[statKey].totalMs += dt;
+      s.runKeyStats[statKey].countMs += 1;
+    }
+
+    s.events.push({ t: Math.round(elapsedSec * 1000), type: "char", ch, expected, ok });
+
+    // Visual span update
+    const span = state.charSpans[idx];
+    if (span) {
+      span.classList.remove("correct", "incorrect", "blind-typed");
+      if (s.strictMode === "blind") {
+        span.classList.add("blind-typed");
+      } else {
+        span.classList.add(ok ? "correct" : "incorrect");
+      }
+    }
+
+    // Audio & keyboard feedback
+    KP.Audio.playKey(
+      state.settings.soundProfile,
+      state.settings.soundVolume,
+      ch === " ",
+      false
+    );
+    if (!ok && s.strictMode !== "blind") {
+      KP.Audio.playError(state.settings.soundError, state.settings.soundVolume);
+    }
+
+    const info = KP.DATA.CHAR_TO_KEY_INFO[ch];
+    KP.Keyboard.flashKey(el.virtualKeyboard, keyCodeForFlash || (info && info.code), ok || s.strictMode === "blind");
+    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[s.typed.length], el.fingerHint);
+
+    updateCaret(true);
+
+    // Sudden Death failure check
+    if (!ok && s.strictMode === "sudden") {
+      s.suddenDeathFailed = true;
+      finishSession();
+      return;
+    }
+
+    // Check completion (non-time modes or end of buffer)
+    if (s.typed.length >= s.targetText.length) {
+      finishSession();
+    }
+  }
+
+  function handleBackspace() {
+    const s = state.session;
+    if (!s || s.status !== "running") return;
+    if (s.strictMode === "confidence") {
+      showToast("Backspace disabled in Confidence mode");
+      return;
+    }
+    if (s.typed.length === 0) return;
+
+    const now = performance.now();
+    const elapsedSec = KP.Engine.getElapsedSec(s, now);
+    s.typed = s.typed.slice(0, -1);
+    const idx = s.typed.length;
+    const span = state.charSpans[idx];
+    if (span) span.classList.remove("correct", "incorrect", "blind-typed");
+
+    s.events.push({ t: Math.round(elapsedSec * 1000), type: "bs" });
+
+    KP.Audio.playKey(state.settings.soundProfile, state.settings.soundVolume, false, true);
+    KP.Keyboard.flashKey(el.virtualKeyboard, "Backspace", true);
+    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[idx], el.fingerHint);
+    updateCaret(true);
+  }
+
+  function startLoop() {
+    stopLoop();
+    const tick = () => {
+      const s = state.session;
+      if (!s || s.status !== "running") return;
+      const elapsedSec = KP.Engine.getElapsedSec(s);
+
+      KP.Engine.recordBucketUpTo(s, elapsedSec);
+      updateHUD(elapsedSec);
+      updatePaceCaret(elapsedSec);
+      if (s.mode === "race") renderRaceLanes(elapsedSec);
+
+      if (s.mode === "time" && elapsedSec >= s.duration) {
+        finishSession();
+        return;
+      }
+
+      state.rafId = requestAnimationFrame(tick);
+    };
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  function stopLoop() {
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+  }
+
+  function updateHUD(elapsedSec) {
+    const s = state.session;
+    if (!s) return;
+
+    const metrics = KP.Engine.calculateMetrics({
+      targetText: s.targetText,
+      typed: s.typed,
+      totalKeystrokes: s.totalKeystrokes,
+      totalErrors: s.totalErrors,
+      elapsedSec,
+      buckets: s.buckets
+    });
+
+    if (s.mode === "time") {
+      const rem = Math.max(0, s.duration - elapsedSec);
+      el.hudPrimary.textContent = rem < 10 && s.status === "running" ? rem.toFixed(1) : Math.ceil(rem);
+      el.hudPrimaryLabel.textContent = "seconds left";
+      el.progressFill.style.width = `${Math.min(100, (elapsedSec / s.duration) * 100)}%`;
+    } else {
+      const totalWords = s.targetText.trim().split(/\s+/).length;
+      const typedWords = s.typed.trim() ? s.typed.trim().split(/\s+/).length : 0;
+      el.hudPrimary.textContent = `${Math.min(typedWords, totalWords)}/${totalWords}`;
+      el.hudPrimaryLabel.textContent = "words";
+      el.progressFill.style.width = `${Math.min(100, (s.typed.length / Math.max(1, s.targetText.length)) * 100)}%`;
+    }
+
+    el.hudWpm.textContent = s.status === "idle" ? "0" : metrics.wpm;
+    el.hudRaw.textContent = s.status === "idle" ? "0" : metrics.rawWpm;
+    el.hudAcc.textContent = s.strictMode === "blind" && s.status === "running" ? "••" : `${metrics.accuracy}%`;
+    el.hudStreak.textContent = s.streak;
+    el.hudErrors.textContent = s.strictMode === "blind" && s.status === "running" ? "•" : s.totalErrors;
+  }
+
+  function togglePause() {
+    const s = state.session;
+    if (!s || s.status === "idle" || s.status === "finished") return;
+    if (s.status === "running") {
+      s.status = "paused";
+      s.pausedAt = performance.now();
+      stopLoop();
+      el.pauseOverlay.hidden = false;
+      document.body.classList.remove("is-typing");
+    } else if (s.status === "paused") {
+      s.pausedTotalMs += performance.now() - s.pausedAt;
+      s.status = "running";
+      el.pauseOverlay.hidden = true;
+      document.body.classList.add("is-typing");
+      focusStage();
+      startLoop();
+    }
+  }
+
+  function finishSession() {
+    const s = state.session;
+    if (!s || s.status === "finished") return;
+    s.status = "finished";
+    s.finishedAt = performance.now();
+    stopLoop();
+    document.body.classList.remove("is-typing");
+
+    const elapsedSec =
+      s.mode === "time" && !s.suddenDeathFailed
+        ? s.duration
+        : Math.max(0.5, KP.Engine.getElapsedSec(s, s.finishedAt));
+
+    KP.Engine.recordBucketUpTo(s, elapsedSec);
+
+    const metrics = KP.Engine.calculateMetrics({
+      targetText: s.targetText,
+      typed: s.typed,
+      totalKeystrokes: s.totalKeystrokes,
+      totalErrors: s.totalErrors,
+      elapsedSec,
+      buckets: s.buckets
+    });
+
+    const entry = Object.assign(
+      {
+        mode: s.mode,
+        subMode: s.subMode,
+        duration: s.duration,
+        lessonId: s.lessonId,
+        targetWpm: s.targetWpm,
+        targetAcc: s.targetAcc,
+        maxStreak: s.maxStreak,
+        buckets: s.buckets,
+        suddenDeathFailed: s.suddenDeathFailed
+      },
+      metrics
+    );
+
+    const { record, isPB } = KP.Storage.recordResult(entry, s.runKeyStats, s.events);
+    state.lastResult = record;
+    state.lastEvents = s.events.slice();
+
+    KP.Audio.playComplete(state.settings.soundComplete, state.settings.soundVolume, isPB);
+    el.streakCount.textContent = `${KP.Storage.getStreak()}d`;
+
+    renderResults(record, s, isPB);
+    if (isPB && !s.suddenDeathFailed) launchConfetti();
+  }
+
+  /* -------------------- Results & Replay -------------------- */
+  function renderResults(record, session, isPB) {
+    el.liveHud.hidden = true;
+    el.stageWrapper.hidden = true;
+    el.vkSection.hidden = true;
+    el.shortcutBar.hidden = true;
+    el.resultsPanel.hidden = false;
+
+    el.resWpm.textContent = record.wpm;
+    el.resAcc.textContent = `${record.accuracy}%`;
+    el.resRaw.textContent = record.rawWpm;
+    el.resCons.textContent = `${record.consistency}%`;
+    el.resTime.textContent = `${record.elapsed}s`;
+    el.resChars.textContent = `${record.correctChars}/${record.incorrectChars}/${record.extraChars}/${record.missedChars}`;
+    el.resCombo.textContent = record.maxStreak || 0;
+    el.resModeLabel.textContent = `${record.mode}${record.subMode ? " " + record.subMode : ""}${session.strictMode !== "normal" ? " · " + session.strictMode : ""}`;
+    el.resPbBadge.hidden = !isPB;
+    el.resSuddenBadge.hidden = !record.suddenDeathFailed;
+
+    // Lesson banner
+    if (session.mode === "practice" && session.lessonId) {
+      const prog = KP.Storage.getLessonProgress()[session.lessonId];
+      const stars = prog ? prog.stars : 0;
+      const starStr = "★".repeat(stars) + "☆".repeat(3 - stars);
+      el.resLessonBanner.hidden = false;
+      el.resLessonBanner.innerHTML = `<span>Lesson Complete: <strong>${esc(session.title)}</strong> — Mastery ${starStr}</span><button class="mini-btn" id="nextLessonInlineBtn">Next Lesson →</button>`;
+      const nextBtn = $("nextLessonInlineBtn");
+      if (nextBtn) nextBtn.onclick = goToNextLesson;
+    } else {
+      el.resLessonBanner.hidden = true;
+    }
+
+    // Bot race podium
+    if (session.mode === "race" && state.bots.length) {
+      const ranked = state.bots.slice().sort((a, b) => {
+        if (a.finishedAt !== null && b.finishedAt !== null) return a.finishedAt - b.finishedAt;
+        if (a.finishedAt !== null) return -1;
+        if (b.finishedAt !== null) return 1;
+        return b.progress - a.progress;
+      });
+      const place = ranked.findIndex((b) => b.isYou) + 1;
+      const ord = ["1st", "2nd", "3rd", "4th"][place - 1] || `${place}th`;
+      el.resRaceBanner.hidden = false;
+      el.resRaceBanner.innerHTML = `<strong>You finished ${ord}!</strong> ${ranked
+        .map(
+          (b, i) =>
+            `<span class="podium-item ${b.isYou ? "is-you" : ""}">#${i + 1} ${esc(b.name)} (${b.wpm} wpm)</span>`
+        )
+        .join("")}`;
+    } else {
+      el.resRaceBanner.hidden = true;
+    }
+
+    // SVG WPM & Error chart
+    KP.Charts.renderTimelineChart(el.resultsChart, record.buckets);
+
+    // Missed keys chips
+    const missed = Object.keys(session.runKeyStats)
+      .filter((k) => session.runKeyStats[k].misses > 0)
+      .map((k) => ({ key: k, misses: session.runKeyStats[k].misses }))
+      .sort((a, b) => b.misses - a.misses)
+      .slice(0, 6);
+
+    el.resMissedKeys.innerHTML = missed.length
+      ? missed
+          .map(
+            (m) =>
+              `<span class="diag-chip">${m.key === " " ? "Space" : m.key === "\n" ? "Enter" : esc(m.key)} <strong>×${m.misses}</strong></span>`
+          )
+          .join("")
+      : `<span class="muted-small">Zero misses — spotless run!</span>`;
+
+    // Slowest bigrams chips
+    const bigrams = KP.Engine.extractTopBigrams(session.events);
+    el.resSlowBigrams.innerHTML = bigrams.length
+      ? bigrams
+          .map((b) => `<span class="diag-chip slow">${esc(b.pair)} <strong>${b.avgMs}ms</strong></span>`)
+          .join("")
+      : `<span class="muted-small">Type longer words to analyze bigrams.</span>`;
+
+    // Replay setup
+    state.replay.index = state.lastEvents.length;
+    el.replayScrub.max = String(Math.max(1, state.lastEvents.length));
+    el.replayScrub.value = String(state.lastEvents.length);
+    renderReplayAt(state.lastEvents.length);
+  }
+
+  function renderReplayAt(count) {
+    const events = state.lastEvents;
+    const clamped = Math.max(0, Math.min(events.length, count));
+    let out = "";
+    let lastT = 0;
+
+    for (let i = 0; i < clamped; i++) {
+      const ev = events[i];
+      lastT = ev.t || lastT;
+      if (ev.type === "bs") {
+        // Remove last span token cleanly
+        const lastIdx = out.lastIndexOf("<span");
+        if (lastIdx !== -1) out = out.slice(0, lastIdx);
+      } else {
+        const ch = ev.ch === "\n" ? "↵\n" : esc(ev.ch);
+        out += `<span class="${ev.ok ? "rp-ok" : "rp-err"}">${ch}</span>`;
+      }
+    }
+
+    el.replayOutput.innerHTML = out || `<span class="muted-small">Press Play to replay your keystrokes.</span>`;
+    el.replayClock.textContent = `${(lastT / 1000).toFixed(1)}s`;
+    el.replayOutput.scrollTop = el.replayOutput.scrollHeight;
+  }
+
+  function toggleReplay() {
+    if (!state.lastEvents.length) return;
+    if (state.replay.playing) {
+      stopReplay();
+      return;
+    }
+    if (state.replay.index >= state.lastEvents.length) {
+      state.replay.index = 0;
+      el.replayScrub.value = "0";
+    }
+    state.replay.playing = true;
+    el.replayPlayBtn.textContent = "Pause";
+
+    const step = () => {
+      if (!state.replay.playing) return;
+      const cur = state.lastEvents[state.replay.index];
+      if (!cur) {
+        stopReplay();
+        return;
+      }
+      state.replay.index += 1;
+      el.replayScrub.value = String(state.replay.index);
+      renderReplayAt(state.replay.index);
+
+      const next = state.lastEvents[state.replay.index];
+      if (!next) {
+        stopReplay();
+        return;
+      }
+      const speed = Number(el.replaySpeedSelect.value) || 2;
+      const delay = Math.max(16, Math.min(400, (next.t - cur.t) / speed));
+      state.replay.timer = setTimeout(step, delay);
+    };
+    step();
+  }
+
+  function stopReplay() {
+    state.replay.playing = false;
+    clearTimeout(state.replay.timer);
+    state.replay.timer = null;
+    if (el.replayPlayBtn) el.replayPlayBtn.textContent = "Play";
+  }
+
+  /* -------------------- Practice Studio -------------------- */
+  function renderPracticeView() {
+    const progress = KP.Storage.getLessonProgress();
+    const weak = KP.Storage.getWeakKeys(6);
+
+    el.practiceWeakBanner.innerHTML = weak.length
+      ? `<div><strong>Detected weak keys:</strong> ${weak
+          .map(
+            (w) =>
+              `<span class="diag-chip" style="margin-left:6px">${w.char.toUpperCase()} <strong>${w.acc}%</strong> · ${w.avgMs}ms</span>`
+          )
+          .join("")}</div><span class="muted-small">Adaptive drills emphasize these keys automatically.</span>`
+      : `<div><strong>Complete a few tests or lessons</strong> to unlock personalized weak-key diagnostics and adaptive drills.</div>`;
+
+    const tiers = [];
+    const tierMap = {};
+    KP.DATA.LESSONS.forEach((l) => {
+      if (!tierMap[l.tier]) {
+        tierMap[l.tier] = [];
+        tiers.push(l.tier);
+      }
+      tierMap[l.tier].push(l);
+    });
+
+    el.lessonsContainer.innerHTML = tiers
+      .map(
+        (tier) => `
+      <div class="tier-block">
+        <h3 class="tier-title">${esc(tier)}</h3>
+        <div class="lesson-grid">
+          ${tierMap[tier]
+            .map((l) => {
+              const p = progress[l.id];
+              const stars = p ? p.stars : 0;
+              return `
+              <button class="lesson-card" data-lesson-id="${l.id}">
+                <div class="lesson-top">
+                  <span class="lesson-keys">${esc(l.keys)}</span>
+                  <span class="lesson-stars" aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
+                </div>
+                <div class="lesson-title">${esc(l.title)}</div>
+                <div class="lesson-desc">${esc(l.desc)}</div>
+                <div class="lesson-foot">
+                  <span>Goal: ${l.targetWpm} WPM · ${l.targetAcc}%</span>
+                  <span>${p ? `Best: ${p.bestWpm}` : "New"}</span>
+                </div>
+              </button>`;
+            })
+            .join("")}
+        </div>
+      </div>`
+      )
+      .join("");
+  }
+
+  function launchLesson(lessonId) {
+    const lesson = KP.DATA.LESSONS.find((l) => l.id === lessonId);
+    if (!lesson) return;
+    state.activeLesson = lesson;
+    state.activeCustom = null;
+    state.activeWeakDrill = false;
+    state.mode = "practice";
+    showArenaForContext();
+    startNewSession();
+  }
+
+  function goToNextLesson() {
+    if (!state.activeLesson) return;
+    const idx = KP.DATA.LESSONS.findIndex((l) => l.id === state.activeLesson.id);
+    const next = KP.DATA.LESSONS[idx + 1] || KP.DATA.LESSONS[0];
+    launchLesson(next.id);
+  }
+
+  function launchWeakDrill() {
+    state.activeLesson = null;
+    state.activeCustom = null;
+    state.activeWeakDrill = true;
+    state.mode = "practice";
+    showArenaForContext();
+    startNewSession();
+  }
+
+  /* -------------------- Custom Text Library -------------------- */
+  function renderCustomLibrary() {
+    const list = KP.Storage.getCustomTexts();
+    el.customCount.textContent = `${list.length} saved`;
+    if (!list.length) {
+      el.customLibraryList.innerHTML = `<div class="chart-empty">No saved texts yet. Paste text or upload a file on the left.</div>`;
+      return;
+    }
+    el.customLibraryList.innerHTML = list
+      .map(
+        (item) => `
+      <div class="custom-item">
+        <div class="custom-item-info">
+          <div class="custom-item-title">${esc(item.title)}</div>
+          <div class="custom-item-preview">${esc(item.text.slice(0, 90))}</div>
+        </div>
+        <div class="custom-item-btns">
+          <button class="mini-btn" data-custom-run="${item.id}">Type</button>
+          <button class="del-btn" data-custom-del="${item.id}" title="Delete">✕</button>
+        </div>
+      </div>`
+      )
+      .join("");
+  }
+
+  /* -------------------- Analytics Dashboard -------------------- */
+  function renderAnalyticsView() {
+    const summary = KP.Storage.getSummaryStats();
+    const hours = Math.floor(summary.totalSeconds / 3600);
+    const mins = Math.floor((summary.totalSeconds % 3600) / 60);
+    const timeFormatted = hours > 0 ? `${hours}h ${mins}m` : `${mins}m ${summary.totalSeconds % 60}s`;
+
+    el.kpiGrid.innerHTML = [
+      { label: "Best WPM", value: summary.bestWpm },
+      { label: "Average WPM", value: summary.avgWpm },
+      { label: "Last 10 Avg", value: summary.recent10Wpm },
+      { label: "Avg Accuracy", value: `${summary.avgAcc}%` },
+      { label: "Tests Taken", value: summary.totalRuns },
+      { label: "Time Typed", value: timeFormatted },
+      { label: "Day Streak", value: `${summary.streak}d` }
+    ]
+      .map((k) => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div></div>`)
+      .join("");
+
+    const history = KP.Storage.getHistory();
+    KP.Charts.renderHistoryTrendChart(el.trendChart, history);
+    KP.Charts.renderActivityHeatmap(el.activityHeatmap, KP.Storage.getDailyActivity());
+    KP.Keyboard.render(el.analyticsKeyboard, { heatmap: true, keyStats: KP.Storage.getKeyStats() });
+
+    renderKeyStatsTable();
+    renderHistoryTable();
+  }
+
+  function renderKeyStatsTable() {
+    const stats = KP.Storage.getKeyStats();
+    const sortBy = el.keySortSelect.value;
+    const rows = Object.keys(stats)
+      .filter((k) => k.length === 1 && k !== " " && k !== "\n")
+      .map((k) => {
+        const s = stats[k];
+        const total = s.hits + s.misses;
+        const acc = total ? ((s.hits / total) * 100) : 100;
+        const err = total ? ((s.misses / total) * 100) : 0;
+        const avgMs = s.countMs ? Math.round(s.totalMs / s.countMs) : 0;
+        return { key: k, hits: s.hits, misses: s.misses, total, acc, err, avgMs };
+      });
+
+    rows.sort((a, b) => {
+      if (sortBy === "latency") return b.avgMs - a.avgMs;
+      if (sortBy === "total") return b.total - a.total;
+      return b.err - a.err || b.misses - a.misses;
+    });
+
+    el.keyStatsBody.innerHTML = rows.length
+      ? rows
+          .slice(0, 40)
+          .map(
+            (r) => `
+          <tr>
+            <td><strong>${esc(r.key.toUpperCase())}</strong></td>
+            <td>${r.acc.toFixed(1)}%</td>
+            <td>${r.hits}</td>
+            <td style="color:${r.misses ? "var(--danger)" : "inherit"}">${r.misses}</td>
+            <td>${r.avgMs ? `${r.avgMs} ms` : "—"}</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px">No keystroke data yet.</td></tr>`;
+  }
+
+  function renderHistoryTable() {
+    const q = (el.historySearch.value || "").trim().toLowerCase();
+    const list = KP.Storage.getHistory().filter((h) => {
+      if (!q) return true;
+      return `${h.mode} ${h.subMode || ""}`.toLowerCase().includes(q);
+    });
+
+    el.historyBody.innerHTML = list.length
+      ? list
+          .slice(0, 100)
+          .map(
+            (h) => `
+          <tr>
+            <td>${new Date(h.timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</td>
+            <td>${esc(h.mode)} ${esc(h.subMode || "")} ${h.isPB ? '<span class="pb-badge">PB</span>' : ""}</td>
+            <td><strong>${h.wpm}</strong></td>
+            <td>${h.rawWpm}</td>
+            <td>${h.accuracy}%</td>
+            <td>${h.consistency}%</td>
+            <td>${h.elapsed}s</td>
+            <td><button class="del-btn" data-hist-del="${h.id}" title="Delete run">✕</button></td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">No matching tests found.</td></tr>`;
+  }
+
+  /* -------------------- Settings & Themes -------------------- */
+  function openSettings() {
+    const s = state.settings;
+    el.themeGrid.innerHTML = KP.DATA.THEMES.map(
+      (t) => `
+      <button class="theme-card ${t.id === s.theme ? "active" : ""}" data-theme-id="${t.id}">
+        <div class="theme-swatches">${t.swatches.map((c) => `<span style="background:${c}"></span>`).join("")}</div>
+        <strong>${t.name}</strong>
+      </button>`
+    ).join("");
+
+    $("setFontFamily").value = s.fontFamily;
+    $("setFontSize").value = s.fontSize;
+    $("setCaretStyle").value = s.caretStyle;
+    $("setSmoothCaret").checked = !!s.smoothCaret;
+    $("setFocusMode").checked = !!s.focusMode;
+    $("setLiveWpm").checked = !!s.showLiveWpm;
+    $("setPaceWpm").value = s.paceWpm;
+    $("setSoundProfile").value = s.soundProfile;
+    $("setSoundVolume").value = s.soundVolume;
+    $("setSoundError").checked = !!s.soundError;
+    $("setSoundComplete").checked = !!s.soundComplete;
+    el.settingsModal.hidden = false;
+  }
+
+  function updateSetting(patch) {
+    state.settings = KP.Storage.saveSettings(patch);
+    applySettings();
+    updateConfigUI();
+    requestAnimationFrame(() => updateCaret(false));
+  }
+
+  /* -------------------- Command Palette -------------------- */
+  function buildCommands() {
+    const cmds = [
+      { label: "Live Test — Time 15s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 15 }); switchView("test"); } },
+      { label: "Live Test — Time 30s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 30 }); switchView("test"); } },
+      { label: "Live Test — Time 60s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 60 }); switchView("test"); } },
+      { label: "Live Test — 25 Words", tag: "mode", run: () => { state.mode = "words"; updateSetting({ wordCount: 25 }); switchView("test"); } },
+      { label: "Live Test — 50 Words", tag: "mode", run: () => { state.mode = "words"; updateSetting({ wordCount: 50 }); switchView("test"); } },
+      { label: "Live Test — Quote", tag: "mode", run: () => { state.mode = "quote"; switchView("test"); } },
+      { label: "Live Test — Code (JavaScript)", tag: "mode", run: () => { state.mode = "code"; updateSetting({ codeLang: "javascript" }); switchView("test"); } },
+      { label: "Live Test — Code (Python)", tag: "mode", run: () => { state.mode = "code"; updateSetting({ codeLang: "python" }); switchView("test"); } },
+      { label: "Open Bot Race", tag: "view", run: () => switchView("race") },
+      { label: "Open Practice Studio", tag: "view", run: () => switchView("practice") },
+      { label: "Start Adaptive Weak-Key Drill", tag: "drill", run: () => launchWeakDrill() },
+      { label: "Open Custom Text & Import", tag: "view", run: () => switchView("custom") },
+      { label: "Open Analytics & Heatmap", tag: "view", run: () => switchView("stats") },
+      { label: "Toggle Zen Mode", tag: "setting", run: () => updateSetting({ zenMode: !state.settings.zenMode }) },
+      { label: "Toggle On-Screen Keyboard", tag: "setting", run: () => updateSetting({ showKeyboard: !state.settings.showKeyboard }) },
+      { label: "Toggle Focus Mode", tag: "setting", run: () => updateSetting({ focusMode: !state.settings.focusMode }) },
+      { label: "Toggle Punctuation", tag: "setting", run: () => { updateSetting({ punctuation: !state.settings.punctuation }); startNewSession(); } },
+      { label: "Toggle Numbers", tag: "setting", run: () => { updateSetting({ numbers: !state.settings.numbers }); startNewSession(); } },
+      { label: "Open Settings & Audio", tag: "modal", run: () => openSettings() }
+    ];
+    KP.DATA.THEMES.forEach((t) => {
+      cmds.push({ label: `Theme: ${t.name}`, tag: "theme", run: () => updateSetting({ theme: t.id }) });
+    });
+    return cmds;
+  }
+
+  function openCmdPalette() {
+    el.cmdModal.hidden = false;
+    el.cmdInput.value = "";
+    state.cmdSelected = 0;
+    renderCmdList();
+    setTimeout(() => el.cmdInput.focus(), 20);
+  }
+
+  function renderCmdList() {
+    const q = el.cmdInput.value.trim().toLowerCase();
+    const all = buildCommands();
+    state.cmdItems = q ? all.filter((c) => `${c.label} ${c.tag}`.toLowerCase().includes(q)) : all;
+    state.cmdSelected = Math.min(state.cmdSelected, Math.max(0, state.cmdItems.length - 1));
+    el.cmdList.innerHTML = state.cmdItems
+      .map(
+        (c, i) =>
+          `<button class="cmd-item ${i === state.cmdSelected ? "selected" : ""}" data-cmd-idx="${i}"><span>${esc(c.label)}</span><small>${c.tag}</small></button>`
+      )
+      .join("");
+  }
+
+  /* -------------------- Confetti Celebration -------------------- */
+  function launchConfetti() {
+    const canvas = el.confettiCanvas;
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ["#f59e0b", "#34d399", "#38bdf8", "#fb7185", "#a78bfa", "#facc15"];
+    const parts = Array.from({ length: 70 }, () => ({
+      x: canvas.width * (0.2 + Math.random() * 0.6),
+      y: canvas.height * 0.25,
+      vx: (Math.random() - 0.5) * 11,
+      vy: -6 - Math.random() * 7,
+      size: 5 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 75 + Math.random() * 35
+    }));
+    let frame = 0;
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      parts.forEach((p) => {
+        if (p.life <= 0) return;
+        alive = true;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.life -= 1;
+        ctx.globalAlpha = Math.max(0, p.life / 90);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size * 0.65);
+      });
+      if (alive && frame++ < 130) requestAnimationFrame(draw);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  function downloadFile(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function focusStage() {
+    el.typingInput.focus({ preventScroll: true });
+    el.typingStage.classList.add("is-focused");
+    el.blurOverlay.hidden = true;
+  }
+
+  /* -------------------- Event Wiring -------------------- */
+  function bindEvents() {
+    // Top nav
+    document.querySelectorAll(".nav-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+    $("brandBtn").addEventListener("click", () => switchView("test"));
+
+    $("cmdPaletteBtn").addEventListener("click", openCmdPalette);
+    $("settingsBtn").addEventListener("click", openSettings);
+    $("closeSettingsBtn").addEventListener("click", () => (el.settingsModal.hidden = true));
+
+    $("soundQuickBtn").addEventListener("click", () => {
+      const next = state.settings.soundProfile === "off" ? "thock" : "off";
+      updateSetting({ soundProfile: next });
+      showToast(next === "off" ? "Sound muted" : "Sound enabled (Thock)");
+    });
+
+    $("zenBtn").addEventListener("click", () => {
+      updateSetting({ zenMode: !state.settings.zenMode });
+      showToast(state.settings.zenMode ? "Zen mode ON (click top icon or Ctrl+K to exit)" : "Zen mode OFF");
+    });
+
+    // Config toggles
+    document.querySelectorAll("[data-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.toggle;
+        updateSetting({ [k]: !state.settings[k] });
+        startNewSession();
+      });
+    });
+
+    document.querySelectorAll("#primaryModes .cfg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        state.activeLesson = null;
+        state.activeCustom = null;
+        state.activeWeakDrill = false;
+        startNewSession();
+      });
+    });
+
+    el.subModeGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-sub]");
+      if (!btn) return;
+      const [type, val] = btn.dataset.sub.split(":");
+      if (type === "time") {
+        if (val === "custom") {
+          const input = prompt("Enter custom duration in seconds (5–600):", String(state.settings.timeDuration));
+          const num = parseInt(input, 10);
+          if (!Number.isFinite(num) || num < 5 || num > 600) return;
+          updateSetting({ timeDuration: num });
+        } else {
+          updateSetting({ timeDuration: Number(val) });
+        }
+      } else if (type === "words") {
+        if (val === "custom") {
+          const input = prompt("Enter custom word count (5–300):", String(state.settings.wordCount));
+          const num = parseInt(input, 10);
+          if (!Number.isFinite(num) || num < 5 || num > 300) return;
+          updateSetting({ wordCount: num });
+        } else {
+          updateSetting({ wordCount: Number(val) });
+        }
+      } else if (type === "quote") {
+        updateSetting({ quoteLength: val });
+      } else if (type === "code") {
+        updateSetting({ codeLang: val });
+      }
+      startNewSession();
+    });
+
+    // Meta chips
+    $("diffChip").addEventListener("click", () => {
+      const order = ["easy", "medium", "hard", "expert"];
+      const next = order[(order.indexOf(state.settings.difficulty) + 1) % order.length];
+      updateSetting({ difficulty: next });
+      startNewSession();
+    });
+
+    $("strictChip").addEventListener("click", () => {
+      const order = ["normal", "sudden", "confidence", "blind"];
+      const next = order[(order.indexOf(state.settings.strictMode) + 1) % order.length];
+      updateSetting({ strictMode: next });
+      startNewSession();
+      showToast(`Rule: ${next}`);
+    });
+
+    $("paceChip").addEventListener("click", () => {
+      const order = ["off", "pb", "custom"];
+      const next = order[(order.indexOf(state.settings.paceMode) + 1) % order.length];
+      updateSetting({ paceMode: next });
+      el.progressPace.hidden = next === "off";
+      el.paceCaret.hidden = next === "off";
+    });
+
+    $("shareChallengeBtn").addEventListener("click", () => {
+      if (!state.session) return;
+      const payload = {
+        mode: state.session.mode,
+        duration: state.session.duration,
+        count: state.settings.wordCount,
+        diff: state.settings.difficulty,
+        punct: state.settings.punctuation,
+        num: state.settings.numbers,
+        sym: state.settings.symbols,
+        seed: state.session.seed
+      };
+      if (state.session.mode === "custom" || state.session.mode === "quote") {
+        payload.text = state.session.targetText.slice(0, 600);
+        payload.title = state.session.title || "Shared Challenge";
+      }
+      const enc = KP.Engine.encodeChallenge(payload);
+      const url = `${location.origin}${location.pathname}#challenge=${enc}`;
+      navigator.clipboard?.writeText(url).catch(() => {});
+      showToast("Shareable challenge link copied!");
+    });
+
+    el.ctxExitBtn.addEventListener("click", () => {
+      if (state.activeLesson || state.activeWeakDrill) switchView("practice");
+      else if (state.activeCustom) switchView("custom");
+      else switchView("test");
+    });
+
+    el.botSpeedSelect.addEventListener("change", () => {
+      updateSetting({ botWpm: Number(el.botSpeedSelect.value) });
+      startNewSession();
+    });
+
+    // Stage buttons & focus
+    $("restartBtn").addEventListener("click", () => startNewSession(true));
+    $("newTextBtn").addEventListener("click", () => startNewSession(false));
+    $("pauseBtn").addEventListener("click", togglePause);
+    $("resumeBtn").addEventListener("click", togglePause);
+    $("pauseRestartBtn").addEventListener("click", () => startNewSession(true));
+    $("toggleKbBtn").addEventListener("click", () => updateSetting({ showKeyboard: !state.settings.showKeyboard }));
+    el.fingerColorsToggle.addEventListener("change", () => updateSetting({ fingerColors: el.fingerColorsToggle.checked }));
+
+    el.typingStage.addEventListener("click", focusStage);
+    el.typingInput.addEventListener("blur", () => {
+      if (state.session && state.session.status === "running" && el.settingsModal.hidden && el.cmdModal.hidden) {
+        el.typingStage.classList.remove("is-focused");
+        el.blurOverlay.hidden = false;
+      }
+    });
+    el.typingInput.addEventListener("focus", () => {
+      el.typingStage.classList.add("is-focused");
+      el.blurOverlay.hidden = true;
+    });
+
+    // IME composition warning
+    el.typingInput.addEventListener("compositionstart", () => {
+      state.isComposing = true;
+      el.imeWarning.hidden = false;
+    });
+    el.typingInput.addEventListener("compositionend", (e) => {
+      state.isComposing = false;
+      el.imeWarning.hidden = true;
+      const data = e.data || "";
+      for (const ch of data) handleCharInput(ch);
+      el.typingInput.value = "";
+    });
+
+    // Mobile/virtual keyboard input fallback
+    el.typingInput.addEventListener("input", () => {
+      if (state.isComposing) return;
+      const val = el.typingInput.value;
+      if (val) {
+        for (const ch of val) handleCharInput(ch);
+        el.typingInput.value = "";
+      }
+    });
+
+    // Physical keyboard handling
+    window.addEventListener("keydown", (e) => {
+      // Detect Caps Lock
+      if (e.getModifierState) {
+        el.capsWarning.hidden = !e.getModifierState("CapsLock");
+      }
+
+      // Ctrl+K Command Palette
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (el.cmdModal.hidden) openCmdPalette();
+        else el.cmdModal.hidden = true;
+        return;
+      }
+
+      // Modal open navigation
+      if (!el.cmdModal.hidden) {
+        if (e.key === "Escape") {
+          el.cmdModal.hidden = true;
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          state.cmdSelected = Math.min(state.cmdItems.length - 1, state.cmdSelected + 1);
+          renderCmdList();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          state.cmdSelected = Math.max(0, state.cmdSelected - 1);
+          renderCmdList();
+        } else if (e.key === "Enter" && state.cmdItems[state.cmdSelected]) {
+          e.preventDefault();
+          const fn = state.cmdItems[state.cmdSelected].run;
+          el.cmdModal.hidden = true;
+          fn();
+        }
+        return;
+      }
+
+      if (!el.settingsModal.hidden) {
+        if (e.key === "Escape") el.settingsModal.hidden = true;
+        return;
+      }
+
+      // Skip typing capture when inside form fields in non-arena views
+      const tag = document.activeElement?.tagName;
+      const isFormField = (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && document.activeElement !== el.typingInput;
+      if (isFormField) return;
+
+      // Only handle arena shortcuts when arena is visible
+      const arenaActive = $("viewArena").classList.contains("active");
+      if (!arenaActive) return;
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (state.settings.zenMode) {
+          updateSetting({ zenMode: false });
+          return;
+        }
+        if (state.session && (state.session.status === "running" || state.session.status === "paused")) {
+          togglePause();
+        }
+        return;
+      }
+
+      if (e.key === "Tab") {
+        e.preventDefault();
+        state.tabArmed = true;
+        clearTimeout(state.tabTimer);
+        state.tabTimer = setTimeout(() => (state.tabArmed = false), 700);
+        startNewSession(true);
+        return;
+      }
+
+      if (e.key === "Enter" && state.tabArmed) {
+        e.preventDefault();
+        state.tabArmed = false;
+        startNewSession(false);
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && state.activeLesson) {
+        e.preventDefault();
+        goToNextLesson();
+        return;
+      }
+
+      // Ignore system modifiers
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      // If results screen is open, Enter starts next test
+      if (!el.resultsPanel.hidden) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          startNewSession(false);
+        }
+        return;
+      }
+
+      if (state.session && state.session.status === "paused") return;
+
+      if (e.key === "Backspace") {
+        e.preventDefault();
+        focusStage();
+        handleBackspace();
+        return;
+      }
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        focusStage();
+        handleCharInput("\n", "Enter");
+        return;
+      }
+
+      if (e.key.length === 1 && !state.isComposing) {
+        e.preventDefault();
+        focusStage();
+        handleCharInput(e.key, e.code);
+      }
+    });
+
+    // Results actions
+    $("resNextBtn").addEventListener("click", () => startNewSession(false));
+    $("resRetryBtn").addEventListener("click", () => startNewSession(true));
+    $("resWeakDrillBtn").addEventListener("click", launchWeakDrill);
+    $("resShareCardBtn").addEventListener("click", () => {
+      if (state.lastResult) KP.Charts.exportResultCardPNG(state.lastResult, el.resModeLabel.textContent);
+    });
+    $("resCopyBtn").addEventListener("click", () => {
+      if (!state.lastResult) return;
+      const r = state.lastResult;
+      const summary = `KeyPulse · ${el.resModeLabel.textContent}\n${r.wpm} WPM | ${r.accuracy}% Acc | ${r.rawWpm} Raw | ${r.consistency}% Consistency | ${r.elapsed}s`;
+      navigator.clipboard?.writeText(summary).catch(() => {});
+      showToast("Summary copied to clipboard!");
+    });
+
+    // Replay controls
+    el.replayPlayBtn.addEventListener("click", toggleReplay);
+    el.replayScrub.addEventListener("input", () => {
+      stopReplay();
+      state.replay.index = Number(el.replayScrub.value);
+      renderReplayAt(state.replay.index);
+    });
+
+    // Practice view
+    $("launchAdaptiveBtn").addEventListener("click", launchWeakDrill);
+    el.lessonsContainer.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-lesson-id]");
+      if (card) launchLesson(card.dataset.lessonId);
+    });
+
+    // Custom view
+    $("saveCustomBtn").addEventListener("click", () => {
+      const text = el.customTextInput.value.trim();
+      if (text.length < 10) return showToast("Enter at least 10 characters");
+      KP.Storage.saveCustomText(el.customTitleInput.value || "Custom Text", text);
+      renderCustomLibrary();
+      showToast("Saved to your local library");
+    });
+
+    $("startCustomBtn").addEventListener("click", () => {
+      const text = el.customTextInput.value.trim().replace(/\r\n/g, "\n");
+      if (text.length < 5) return showToast("Paste some text first");
+      state.activeCustom = { title: el.customTitleInput.value.trim() || "Custom Text", text };
+      state.activeLesson = null;
+      state.activeWeakDrill = false;
+      state.mode = "custom";
+      showArenaForContext();
+      startNewSession();
+    });
+
+    el.customFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        el.customTitleInput.value = file.name.replace(/\.[^.]+$/, "");
+        el.customTextInput.value = String(reader.result || "").slice(0, 8000);
+        showToast(`Loaded ${file.name}`);
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    el.customLibraryList.addEventListener("click", (e) => {
+      const runBtn = e.target.closest("[data-custom-run]");
+      if (runBtn) {
+        const item = KP.Storage.getCustomTexts().find((t) => t.id === runBtn.dataset.customRun);
+        if (!item) return;
+        state.activeCustom = item;
+        state.activeLesson = null;
+        state.activeWeakDrill = false;
+        state.mode = "custom";
+        showArenaForContext();
+        startNewSession();
+        return;
+      }
+      const delBtn = e.target.closest("[data-custom-del]");
+      if (delBtn) {
+        KP.Storage.deleteCustomText(delBtn.dataset.customDel);
+        renderCustomLibrary();
+      }
+    });
+
+    // Analytics events
+    el.keySortSelect.addEventListener("change", renderKeyStatsTable);
+    el.historySearch.addEventListener("input", renderHistoryTable);
+    el.historyBody.addEventListener("click", (e) => {
+      const del = e.target.closest("[data-hist-del]");
+      if (!del) return;
+      KP.Storage.deleteResult(del.dataset.histDel);
+      renderAnalyticsView();
+    });
+
+    $("exportCsvBtn").addEventListener("click", () => {
+      downloadFile(KP.Storage.exportHistoryCSV(), "keypulse-history.csv", "text/csv");
+    });
+    $("exportJsonBtn").addEventListener("click", () => {
+      downloadFile(KP.Storage.exportAllJSON(), "keypulse-backup.json", "application/json");
+    });
+    $("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          KP.Storage.importAllJSON(String(reader.result || ""));
+          state.settings = KP.Storage.getSettings();
+          applySettings();
+          renderAnalyticsView();
+          showToast("Backup restored successfully!");
+        } catch {
+          showToast("Invalid JSON backup file");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Settings modal listeners
+    el.settingsModal.addEventListener("click", (e) => {
+      if (e.target === el.settingsModal) el.settingsModal.hidden = true;
+      const tCard = e.target.closest("[data-theme-id]");
+      if (tCard) {
+        updateSetting({ theme: tCard.dataset.themeId });
+        el.themeGrid.querySelectorAll(".theme-card").forEach((c) => c.classList.toggle("active", c === tCard));
+      }
+    });
+
+    $("setFontFamily").addEventListener("change", (e) => updateSetting({ fontFamily: e.target.value }));
+    $("setFontSize").addEventListener("change", (e) => updateSetting({ fontSize: e.target.value }));
+    $("setCaretStyle").addEventListener("change", (e) => updateSetting({ caretStyle: e.target.value }));
+    $("setSmoothCaret").addEventListener("change", (e) => updateSetting({ smoothCaret: e.target.checked }));
+    $("setFocusMode").addEventListener("change", (e) => updateSetting({ focusMode: e.target.checked }));
+    $("setLiveWpm").addEventListener("change", (e) => updateSetting({ showLiveWpm: e.target.checked }));
+    $("setPaceWpm").addEventListener("change", (e) => updateSetting({ paceWpm: Math.max(15, Math.min(220, Number(e.target.value) || 60)) }));
+    $("setSoundProfile").addEventListener("change", (e) => {
+      updateSetting({ soundProfile: e.target.value });
+      KP.Audio.playKey(e.target.value, state.settings.soundVolume, false, false);
+    });
+    $("setSoundVolume").addEventListener("input", (e) => updateSetting({ soundVolume: Number(e.target.value) }));
+    $("setSoundError").addEventListener("change", (e) => updateSetting({ soundError: e.target.checked }));
+    $("setSoundComplete").addEventListener("change", (e) => updateSetting({ soundComplete: e.target.checked }));
+
+    $("clearDataBtn").addEventListener("click", () => {
+      if (!confirm("Reset all typing history, personal bests, lesson stars, and key stats?")) return;
+      KP.Storage.clearAllStats();
+      el.streakCount.textContent = "0d";
+      showToast("All local stats cleared");
+      if (state.view === "stats") renderAnalyticsView();
+      if (state.view === "practice") renderPracticeView();
+    });
+
+    // Command palette events
+    el.cmdModal.addEventListener("click", (e) => {
+      if (e.target === el.cmdModal) el.cmdModal.hidden = true;
+      const item = e.target.closest("[data-cmd-idx]");
+      if (item) {
+        const idx = Number(item.dataset.cmdIdx);
+        const fn = state.cmdItems[idx]?.run;
+        el.cmdModal.hidden = true;
+        if (fn) fn();
+      }
+    });
+    el.cmdInput.addEventListener("input", () => {
+      state.cmdSelected = 0;
+      renderCmdList();
+    });
+
+    // Window resize recalculates caret position cleanly
+    window.addEventListener("resize", () => updateCaret(false));
+  }
+
+  /* -------------------- Bootstrap -------------------- */
+  function checkUrlChallenge() {
+    const hash = location.hash || "";
+    const match = hash.match(/^#challenge=([A-Za-z0-9\-_]+)/);
+    if (!match) return null;
+    const decoded = KP.Engine.decodeChallenge(match[1]);
+    if (decoded) {
+      history.replaceState(null, "", location.pathname + location.search);
+      return decoded;
+    }
+    return null;
+  }
+
+  function init() {
+    applySettings();
+    bindEvents();
+    const challenge = checkUrlChallenge();
+    if (challenge) {
+      state.mode = challenge.mode || "time";
+      startNewSession(false, challenge);
+      showToast("Loaded shared challenge!");
+    } else {
+      startNewSession();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
