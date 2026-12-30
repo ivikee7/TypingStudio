@@ -187,13 +187,88 @@ body.is-typing.focus-enabled .vk-meta {
 body.zen-mode .topbar,
 body.zen-mode .config-bar,
 body.zen-mode .meta-bar,
-body.zen-mode .vk-section,
 body.zen-mode .shortcut-bar {
   display: none !important;
 }
 
 body.zen-mode .app-shell {
+  max-width: 980px;
+  min-height: 100vh;
   justify-content: center;
+  padding: 24px 28px;
+}
+
+body.zen-mode .main-content {
+  justify-content: center;
+}
+
+body.zen-mode #viewArena.active {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+}
+
+body.zen-mode .typing-stage {
+  padding: 26px 32px;
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+body.zen-mode .text-viewport {
+  height: calc(var(--typing-size) * 1.12 * 1.68 * 3);
+}
+
+body.zen-mode .text-content {
+  font-size: calc(var(--typing-size) * 1.12);
+}
+
+body.zen-mode .vk-section {
+  margin-top: 10px;
+  opacity: 0.92;
+}
+
+.floating-exit-zen {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 860;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.55;
+  box-shadow: var(--shadow);
+  transition: opacity 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.floating-exit-zen:hover {
+  opacity: 1;
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* Sound button visual state */
+.icon-btn.is-sound-on {
+  color: var(--accent);
+  border-color: rgba(245, 158, 11, 0.45);
+  background: var(--accent-soft);
+}
+
+.icon-btn.is-muted {
+  color: var(--danger);
+  border-color: rgba(244, 63, 94, 0.4);
+  background: var(--danger-soft);
+}
+
+.icon-btn.is-zen-active {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* Topbar */

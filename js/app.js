@@ -24,7 +24,8 @@
     replay: { timer: null, playing: false, index: 0 },
     bots: [],
     cmdSelected: 0,
-    cmdItems: []
+    cmdItems: [],
+    lastSoundProfile: "thock"
   };
 
   /* -------------------- DOM Refs -------------------- */
@@ -160,8 +161,23 @@
     el.vkStage.classList.toggle("no-hands", !s.showHandGuide);
 
     const soundOn = s.soundProfile !== "off" && s.soundVolume > 0;
+    if (s.soundProfile !== "off") state.lastSoundProfile = s.soundProfile;
+    const soundBtn = $("soundQuickBtn");
     $("soundIconOn").hidden = !soundOn;
     $("soundIconOff").hidden = soundOn;
+    soundBtn.classList.toggle("is-sound-on", soundOn);
+    soundBtn.classList.toggle("is-muted", !soundOn);
+    soundBtn.setAttribute("aria-pressed", String(soundOn));
+    soundBtn.setAttribute("title", soundOn ? `Sound: On (${s.soundProfile}) — click to mute` : "Sound: Muted — click to unmute");
+
+    const zenActive = !!s.zenMode;
+    const zenBtn = $("zenBtn");
+    $("zenIconEnter").hidden = zenActive;
+    $("zenIconExit").hidden = !zenActive;
+    $("exitZenBtn").hidden = !zenActive;
+    zenBtn.classList.toggle("is-zen-active", zenActive);
+    zenBtn.setAttribute("aria-pressed", String(zenActive));
+    zenBtn.setAttribute("title", zenActive ? "Exit Fullscreen Focus Mode (Esc)" : "Enter Fullscreen Focus Mode");
 
     el.diffLabel.textContent = s.difficulty;
     el.strictLabel.textContent = s.strictMode;
@@ -1444,7 +1460,7 @@
       { label: "Start Adaptive Weak-Key Drill", tag: "drill", run: () => launchWeakDrill() },
       { label: "Open Custom Text & Import", tag: "view", run: () => switchView("custom") },
       { label: "Open Analytics & Heatmap", tag: "view", run: () => switchView("stats") },
-      { label: "Toggle Zen Mode", tag: "setting", run: () => updateSetting({ zenMode: !state.settings.zenMode }) },
+      { label: "Toggle Zen Mode", tag: "setting", run: () => toggleFullscreenZen() },
       { label: "Toggle On-Screen Keyboard", tag: "setting", run: () => updateSetting({ showKeyboard: !state.settings.showKeyboard }) },
       { label: "Toggle Visual Finger Suggestion (Hands)", tag: "setting", run: () => updateSetting({ showHandGuide: !state.settings.showHandGuide }) },
       { label: "Toggle Focus Mode", tag: "setting", run: () => updateSetting({ focusMode: !state.settings.focusMode }) },
@@ -1532,6 +1548,34 @@
     el.blurOverlay.hidden = true;
   }
 
+  function toggleFullscreenZen(forceState = null) {
+    const next = forceState !== null ? forceState : !state.settings.zenMode;
+    updateSetting({ zenMode: next });
+
+    if (next) {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      showToast("Fullscreen focus mode — press Esc or top-right button to exit");
+    } else {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    requestAnimationFrame(() => {
+      updateCaret(false);
+      if (state.session) {
+        KP.Keyboard.renderHandOverlay(
+          el.virtualKeyboard,
+          el.handOverlay,
+          state.session.targetText[state.session.typed.length],
+          state.settings.showHandGuide
+        );
+      }
+    });
+  }
+
   /* -------------------- Event Wiring -------------------- */
   function bindEvents() {
     // Top nav
@@ -1551,14 +1595,26 @@
     $("closeSettingsBtn").addEventListener("click", () => (el.settingsModal.hidden = true));
 
     $("soundQuickBtn").addEventListener("click", () => {
-      const next = state.settings.soundProfile === "off" ? "thock" : "off";
-      updateSetting({ soundProfile: next });
-      showToast(next === "off" ? "Sound muted" : "Sound enabled (Thock)");
+      const currentlyOn = state.settings.soundProfile !== "off" && state.settings.soundVolume > 0;
+      if (currentlyOn) {
+        state.lastSoundProfile = state.settings.soundProfile;
+        updateSetting({ soundProfile: "off" });
+        showToast("Sound muted");
+      } else {
+        const restore = state.lastSoundProfile && state.lastSoundProfile !== "off" ? state.lastSoundProfile : "thock";
+        const vol = state.settings.soundVolume > 0 ? state.settings.soundVolume : 0.55;
+        updateSetting({ soundProfile: restore, soundVolume: vol });
+        KP.Audio.playKey(restore, vol, false, false);
+        showToast(`Sound enabled (${restore})`);
+      }
     });
 
-    $("zenBtn").addEventListener("click", () => {
-      updateSetting({ zenMode: !state.settings.zenMode });
-      showToast(state.settings.zenMode ? "Zen mode ON (click top icon or Ctrl+K to exit)" : "Zen mode OFF");
+    $("zenBtn").addEventListener("click", () => toggleFullscreenZen());
+    $("exitZenBtn").addEventListener("click", () => toggleFullscreenZen(false));
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && state.settings.zenMode) {
+        updateSetting({ zenMode: false });
+      }
     });
 
     // Config toggles
@@ -1790,7 +1846,7 @@
       if (e.key === "Escape") {
         e.preventDefault();
         if (state.settings.zenMode) {
-          updateSetting({ zenMode: false });
+          toggleFullscreenZen(false);
           return;
         }
         if (state.session && (state.session.status === "running" || state.session.status === "paused")) {
@@ -2053,6 +2109,8 @@
   }
 
   function init() {
+    // Always exit stale zen mode on fresh page load (browsers don't restore fullscreen across reloads)
+    if (state.settings.zenMode) state.settings.zenMode = false;
     applySettings();
     bindEvents();
     const challenge = checkUrlChallenge();
