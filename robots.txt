@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ivikee7.github.io/typing/sitemap.xml
+Sitemap: https://ivikee7.github.io/TypingStudio/sitemap.xml
