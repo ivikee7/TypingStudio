@@ -766,7 +766,150 @@ body.hide-live-wpm .hud-metrics { opacity: 0.15; }
 
 .finger-hint { font-weight: 600; color: var(--text); }
 
-.vk-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.vk-toggles { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.vk-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.78rem; }
+
+/* Finger hint badges */
+.hint-chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  margin: 0 3px;
+}
+.hint-finger { font-weight: 700; }
+.hint-cue { color: var(--muted); font-weight: 500; font-size: 0.75rem; }
+
+.fg-lp, .fg-rp { --fg-col: #f472b6; }
+.fg-lr, .fg-rr { --fg-col: #fb923c; }
+.fg-lm, .fg-rm { --fg-col: #facc15; }
+.fg-li { --fg-col: #34d399; }
+.fg-ri { --fg-col: #38bdf8; }
+.fg-th { --fg-col: #a78bfa; }
+
+.hint-chip.fg-lp, .hint-chip.fg-rp, .hint-chip.fg-lr, .hint-chip.fg-rr,
+.hint-chip.fg-lm, .hint-chip.fg-rm, .hint-chip.fg-li, .hint-chip.fg-ri, .hint-chip.fg-th {
+  border-color: var(--fg-col);
+  color: var(--fg-col);
+}
+.hint-finger.fg-lp, .hint-finger.fg-rp, .hint-finger.fg-lr, .hint-finger.fg-rr,
+.hint-finger.fg-lm, .hint-finger.fg-rm, .hint-finger.fg-li, .hint-finger.fg-ri, .hint-finger.fg-th {
+  color: var(--fg-col);
+}
+
+/* Visual Dual-Hand Finger Suggestion */
+.hand-guide-wrap {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.hand-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.hand-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hand-caption {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.hand-svg {
+  width: 146px;
+  height: 58px;
+  display: block;
+}
+
+.h-finger rect {
+  fill: var(--surface-2);
+  stroke: var(--fg-col, var(--border));
+  stroke-opacity: 0.45;
+  stroke-width: 1.8;
+  transition: fill 0.1s ease, stroke-opacity 0.1s ease, transform 0.1s ease, filter 0.1s ease;
+}
+
+.h-finger text {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--muted);
+  pointer-events: none;
+}
+
+.h-finger.is-active rect {
+  fill: var(--fg-col, var(--accent));
+  stroke: var(--fg-col, var(--accent));
+  stroke-opacity: 1;
+  filter: drop-shadow(0 0 8px var(--fg-col, var(--accent)));
+}
+
+.h-finger.is-active text {
+  fill: #0b0f17;
+  font-weight: 800;
+}
+
+.h-finger.is-shift rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-dasharray: 3 2;
+  stroke-opacity: 1;
+}
+
+.h-finger.is-shift text {
+  fill: var(--accent);
+}
+
+.hand-center-badge {
+  min-width: 112px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--fg-col, var(--border));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.hc-key {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--fg-col, var(--text));
+  line-height: 1.1;
+}
+
+.hc-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 540px) {
+  .hand-svg { width: 118px; height: 48px; }
+  .hand-pair { gap: 10px; }
+  .hand-center-badge { display: none; }
+}
 
 .vk-board {
   display: flex;

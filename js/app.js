@@ -69,6 +69,8 @@
     quoteAuthor: $("quoteAuthor"),
     vkSection: $("vkSection"),
     virtualKeyboard: $("virtualKeyboard"),
+    handGuideWrap: $("handGuideWrap"),
+    handGuideToggle: $("handGuideToggle"),
     fingerHint: $("fingerHint"),
     fingerColorsToggle: $("fingerColorsToggle"),
     shortcutBar: $("shortcutBar"),
@@ -151,6 +153,8 @@
 
     el.vkSection.hidden = !s.showKeyboard;
     el.fingerColorsToggle.checked = !!s.fingerColors;
+    el.handGuideToggle.checked = !!s.showHandGuide;
+    el.handGuideWrap.hidden = !s.showHandGuide;
 
     const soundOn = s.soundProfile !== "off" && s.soundVolume > 0;
     $("soundIconOn").hidden = !soundOn;
@@ -163,11 +167,13 @@
     el.botSpeedSelect.value = String(s.botWpm || 55);
 
     KP.Keyboard.render(el.virtualKeyboard, { fingerColors: s.fingerColors, heatmap: false });
+    KP.Keyboard.renderHandGuide(el.handGuideWrap);
     if (state.session) {
       KP.Keyboard.highlightNext(
         el.virtualKeyboard,
         state.session.targetText[state.session.typed.length],
-        el.fingerHint
+        el.fingerHint,
+        el.handGuideWrap
       );
     }
 
@@ -547,7 +553,7 @@
     el.typingInput.value = "";
     focusStage();
 
-    KP.Keyboard.highlightNext(el.virtualKeyboard, cfg.targetText[0], el.fingerHint);
+    KP.Keyboard.highlightNext(el.virtualKeyboard, cfg.targetText[0], el.fingerHint, el.handGuideWrap);
     requestAnimationFrame(() => updateCaret(false));
   }
 
@@ -763,7 +769,7 @@
 
     const info = KP.DATA.CHAR_TO_KEY_INFO[ch];
     KP.Keyboard.flashKey(el.virtualKeyboard, keyCodeForFlash || (info && info.code), ok || s.strictMode === "blind");
-    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[s.typed.length], el.fingerHint);
+    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[s.typed.length], el.fingerHint, el.handGuideWrap);
 
     updateCaret(true);
 
@@ -800,7 +806,7 @@
 
     KP.Audio.playKey(state.settings.soundProfile, state.settings.soundVolume, false, true);
     KP.Keyboard.flashKey(el.virtualKeyboard, "Backspace", true);
-    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[idx], el.fingerHint);
+    KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[idx], el.fingerHint, el.handGuideWrap);
     updateCaret(true);
   }
 
@@ -1321,6 +1327,7 @@
     $("setSmoothCaret").checked = !!s.smoothCaret;
     $("setFocusMode").checked = !!s.focusMode;
     $("setLiveWpm").checked = !!s.showLiveWpm;
+    $("setHandGuide").checked = !!s.showHandGuide;
     $("setPaceWpm").value = s.paceWpm;
     $("setSoundProfile").value = s.soundProfile;
     $("setSoundVolume").value = s.soundVolume;
@@ -1361,6 +1368,7 @@
       { label: "Open Analytics & Heatmap", tag: "view", run: () => switchView("stats") },
       { label: "Toggle Zen Mode", tag: "setting", run: () => updateSetting({ zenMode: !state.settings.zenMode }) },
       { label: "Toggle On-Screen Keyboard", tag: "setting", run: () => updateSetting({ showKeyboard: !state.settings.showKeyboard }) },
+      { label: "Toggle Visual Finger Suggestion (Hands)", tag: "setting", run: () => updateSetting({ showHandGuide: !state.settings.showHandGuide }) },
       { label: "Toggle Focus Mode", tag: "setting", run: () => updateSetting({ focusMode: !state.settings.focusMode }) },
       { label: "Toggle Punctuation", tag: "setting", run: () => { updateSetting({ punctuation: !state.settings.punctuation }); startNewSession(); } },
       { label: "Toggle Numbers", tag: "setting", run: () => { updateSetting({ numbers: !state.settings.numbers }); startNewSession(); } },
@@ -1594,6 +1602,7 @@
     $("pauseRestartBtn").addEventListener("click", () => startNewSession(true));
     $("toggleKbBtn").addEventListener("click", () => updateSetting({ showKeyboard: !state.settings.showKeyboard }));
     el.fingerColorsToggle.addEventListener("change", () => updateSetting({ fingerColors: el.fingerColorsToggle.checked }));
+    el.handGuideToggle.addEventListener("change", () => updateSetting({ showHandGuide: el.handGuideToggle.checked }));
 
     el.typingStage.addEventListener("click", focusStage);
     el.typingInput.addEventListener("blur", () => {
@@ -1894,6 +1903,7 @@
     $("setSmoothCaret").addEventListener("change", (e) => updateSetting({ smoothCaret: e.target.checked }));
     $("setFocusMode").addEventListener("change", (e) => updateSetting({ focusMode: e.target.checked }));
     $("setLiveWpm").addEventListener("change", (e) => updateSetting({ showLiveWpm: e.target.checked }));
+    $("setHandGuide").addEventListener("change", (e) => updateSetting({ showHandGuide: e.target.checked }));
     $("setPaceWpm").addEventListener("change", (e) => updateSetting({ paceWpm: Math.max(15, Math.min(220, Number(e.target.value) || 60)) }));
     $("setSoundProfile").addEventListener("change", (e) => {
       updateSetting({ soundProfile: e.target.value });

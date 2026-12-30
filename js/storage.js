@@ -21,6 +21,7 @@ KP.Storage = (function () {
     smoothCaret: true,
     showKeyboard: true,
     fingerColors: true,
+    showHandGuide: true,
     focusMode: false,
     zenMode: false,
     showLiveWpm: true,

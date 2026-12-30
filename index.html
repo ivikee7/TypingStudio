@@ -214,12 +214,19 @@
         <div class="vk-section" id="vkSection">
           <div class="vk-meta">
             <span id="fingerHint" class="finger-hint">Press any key to start</span>
-            <label class="vk-toggle">
-              <input type="checkbox" id="fingerColorsToggle" checked />
-              <span>Finger guide</span>
-            </label>
+            <div class="vk-toggles">
+              <label class="vk-toggle">
+                <input type="checkbox" id="handGuideToggle" checked />
+                <span>Finger suggestion</span>
+              </label>
+              <label class="vk-toggle">
+                <input type="checkbox" id="fingerColorsToggle" checked />
+                <span>Color guide</span>
+              </label>
+            </div>
           </div>
           <div id="virtualKeyboard" class="vk-board"></div>
+          <div id="handGuideWrap" class="hand-guide-wrap"></div>
         </div>
 
         <!-- Subtle Shortcut Bar -->
@@ -497,6 +504,10 @@
           <div class="setting-row">
             <label for="setLiveWpm">Show live WPM while typing</label>
             <input type="checkbox" id="setLiveWpm" />
+          </div>
+          <div class="setting-row">
+            <label for="setHandGuide">Visual finger suggestion (hands)</label>
+            <input type="checkbox" id="setHandGuide" />
           </div>
           <div class="setting-row">
             <label for="setPaceWpm">Custom pace caret WPM</label>
