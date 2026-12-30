@@ -130,6 +130,7 @@
           <div class="hud-left">
             <div class="hud-primary" id="hudPrimary">30</div>
             <div class="hud-primary-label" id="hudPrimaryLabel">seconds</div>
+            <span class="meta-chip" id="hudDailyPill" title="Total practice logged today toward your daily goal">today: <strong id="hudDailyText">0m/30m</strong></span>
           </div>
           <div class="hud-metrics">
             <div class="hud-stat"><span id="hudWpm">0</span><small>wpm</small></div>
@@ -202,6 +203,10 @@
             <button class="action-btn" id="pauseBtn" title="Pause / Resume (Esc)">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
               <span>Pause</span>
+            </button>
+            <button class="action-btn" id="finishNowBtn" title="Finish &amp; save progress to today's goal" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Finish &amp; Save</span>
             </button>
             <button class="action-btn" id="toggleKbBtn" title="Show/Hide On-Screen Keyboard">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></svg>

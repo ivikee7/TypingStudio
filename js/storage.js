@@ -10,7 +10,8 @@ KP.Storage = (function () {
     customTexts: "kp_custom_v1",
     personalBests: "kp_pb_v1",
     daily: "kp_daily_v1",
-    lastReplay: "kp_last_replay_v1"
+    lastReplay: "kp_last_replay_v1",
+    dailyGoalMin: "kp_daily_goal_min_v1"
   };
 
   const DEFAULT_SETTINGS = {
@@ -375,6 +376,26 @@ KP.Storage = (function () {
     return header + rows.join("\n");
   }
 
+  function getDailyGoalMin() {
+    try {
+      const v = parseInt(localStorage.getItem(KEYS.dailyGoalMin) || "30", 10);
+      return Number.isFinite(v) && v >= 5 && v <= 180 ? v : 30;
+    } catch {
+      return 30;
+    }
+  }
+
+  function setDailyGoalMin(mins) {
+    try {
+      localStorage.setItem(KEYS.dailyGoalMin, String(Math.max(5, Math.min(180, mins))));
+    } catch {}
+  }
+
+  function getTodaySeconds() {
+    const daily = getDailyActivity();
+    return daily[getTodayKey()]?.seconds || 0;
+  }
+
   function clearAllStats() {
     Object.keys(KEYS).forEach((k) => {
       if (k !== "settings") {
@@ -405,6 +426,9 @@ KP.Storage = (function () {
     exportAllJSON,
     importAllJSON,
     exportHistoryCSV,
+    getDailyGoalMin,
+    setDailyGoalMin,
+    getTodaySeconds,
     clearAllStats
   };
 })();

@@ -48,6 +48,8 @@
     liveHud: $("liveHud"),
     hudPrimary: $("hudPrimary"),
     hudPrimaryLabel: $("hudPrimaryLabel"),
+    hudDailyText: $("hudDailyText"),
+    finishNowBtn: $("finishNowBtn"),
     hudWpm: $("hudWpm"),
     hudRaw: $("hudRaw"),
     hudAcc: $("hudAcc"),
@@ -199,11 +201,25 @@
     // Build submode options
     let html = "";
     if (state.mode === "time") {
-      [15, 30, 60, 120].forEach((sec) => {
-        html += `<button class="cfg-btn ${state.settings.timeDuration === sec ? "active" : ""}" data-sub="time:${sec}">${sec}</button>`;
+      const presets = [
+        [15, "15s"],
+        [30, "30s"],
+        [60, "1m"],
+        [120, "2m"],
+        [300, "5m"],
+        [600, "10m"],
+        [0, "∞ free"]
+      ];
+      presets.forEach(([sec, label]) => {
+        html += `<button class="cfg-btn ${state.settings.timeDuration === sec ? "active" : ""}" data-sub="time:${sec}">${label}</button>`;
       });
-      const isCustom = ![15, 30, 60, 120].includes(state.settings.timeDuration);
-      html += `<button class="cfg-btn ${isCustom ? "active" : ""}" data-sub="time:custom">${isCustom ? state.settings.timeDuration + "s" : "custom"}</button>`;
+      const isCustom = !presets.some(([sec]) => sec === state.settings.timeDuration);
+      const customLabel = isCustom
+        ? state.settings.timeDuration >= 60 && state.settings.timeDuration % 60 === 0
+          ? `${state.settings.timeDuration / 60}m`
+          : `${state.settings.timeDuration}s`
+        : "custom";
+      html += `<button class="cfg-btn ${isCustom ? "active" : ""}" data-sub="time:custom">${customLabel}</button>`;
     } else if (state.mode === "words") {
       [10, 25, 50, 100].forEach((n) => {
         html += `<button class="cfg-btn ${state.settings.wordCount === n ? "active" : ""}" data-sub="words:${n}">${n}</button>`;
@@ -401,12 +417,14 @@
     }
 
     if (state.mode === "time") {
-      const dur = s.timeDuration || 30;
-      const wordEstimate = Math.max(90, Math.round(dur * 3.4));
+      const dur = state.settings.timeDuration; // 0 = unlimited free practice
+      const isUnlimited = dur === 0;
+      const wordEstimate = isUnlimited ? 80 : Math.min(350, Math.max(90, Math.round(dur * 2.2)));
       return {
         mode: "time",
-        subMode: `${dur}s`,
+        subMode: isUnlimited ? "unlimited" : dur >= 60 && dur % 60 === 0 ? `${dur / 60}m` : `${dur}s`,
         duration: dur,
+        unlimited: isUnlimited,
         seed,
         strictMode: s.strictMode,
         targetText: KP.Engine.generateWordsText({
@@ -543,6 +561,7 @@
 
     el.pauseOverlay.hidden = true;
     el.blurOverlay.hidden = true;
+    el.finishNowBtn.hidden = true;
 
     updateConfigUI();
     renderTargetText();
@@ -579,6 +598,29 @@
     el.textContent.innerHTML = "";
     el.textContent.appendChild(frag);
     state.charSpans = spans;
+  }
+
+  function appendMoreWordsToSession(count = 60) {
+    const s = state.session;
+    if (!s) return;
+    const more = KP.Engine.generateWordsText({
+      count,
+      difficulty: state.settings.difficulty,
+      punctuation: state.settings.punctuation,
+      numbers: state.settings.numbers,
+      symbols: state.settings.symbols
+    });
+    const addition = " " + more;
+    s.targetText += addition;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < addition.length; i++) {
+      const sp = document.createElement("span");
+      sp.className = "ch";
+      sp.textContent = addition[i];
+      frag.appendChild(sp);
+      state.charSpans.push(sp);
+    }
+    el.textContent.appendChild(frag);
   }
 
   function updateCaret(isTyping = false) {
@@ -641,7 +683,7 @@
 
     const totalLen = Math.max(1, state.session.targetText.length);
     const pct =
-      state.session.mode === "time"
+      state.session.mode === "time" && state.session.duration > 0
         ? Math.min(100, (elapsedSec / state.session.duration) * 100)
         : Math.min(100, (charsExpected / totalLen) * 100);
     el.progressPace.style.left = `${pct}%`;
@@ -785,6 +827,11 @@
       return;
     }
 
+    // Auto-append fresh words seamlessly in long timed / unlimited sessions
+    if (s.mode === "time" && s.targetText.length - s.typed.length < 160) {
+      appendMoreWordsToSession(60);
+    }
+
     // Check completion (non-time modes or end of buffer)
     if (s.typed.length >= s.targetText.length) {
       finishSession();
@@ -827,7 +874,7 @@
       updatePaceCaret(elapsedSec);
       if (s.mode === "race") renderRaceLanes(elapsedSec);
 
-      if (s.mode === "time" && elapsedSec >= s.duration) {
+      if (s.mode === "time" && s.duration > 0 && elapsedSec >= s.duration) {
         finishSession();
         return;
       }
@@ -857,11 +904,24 @@
       buckets: s.buckets
     });
 
+    const formatClock = (sec) => {
+      const total = Math.max(0, Math.floor(sec));
+      const m = Math.floor(total / 60);
+      const r = String(total % 60).padStart(2, "0");
+      return m > 0 ? `${m}:${r}` : sec < 10 && s.status === "running" && s.duration > 0 ? sec.toFixed(1) : `${Math.ceil(sec)}`;
+    };
+
     if (s.mode === "time") {
-      const rem = Math.max(0, s.duration - elapsedSec);
-      el.hudPrimary.textContent = rem < 10 && s.status === "running" ? rem.toFixed(1) : Math.ceil(rem);
-      el.hudPrimaryLabel.textContent = "seconds left";
-      el.progressFill.style.width = `${Math.min(100, (elapsedSec / s.duration) * 100)}%`;
+      if (s.duration === 0) {
+        el.hudPrimary.textContent = `${Math.floor(elapsedSec / 60)}:${String(Math.floor(elapsedSec % 60)).padStart(2, "0")}`;
+        el.hudPrimaryLabel.textContent = "∞ free practice";
+        el.progressFill.style.width = "100%";
+      } else {
+        const rem = Math.max(0, s.duration - elapsedSec);
+        el.hudPrimary.textContent = formatClock(rem);
+        el.hudPrimaryLabel.textContent = rem >= 60 ? "min left" : "seconds left";
+        el.progressFill.style.width = `${Math.min(100, (elapsedSec / s.duration) * 100)}%`;
+      }
     } else {
       const totalWords = s.targetText.trim().split(/\s+/).length;
       const typedWords = s.typed.trim() ? s.typed.trim().split(/\s+/).length : 0;
@@ -869,6 +929,15 @@
       el.hudPrimaryLabel.textContent = "words";
       el.progressFill.style.width = `${Math.min(100, (s.typed.length / Math.max(1, s.targetText.length)) * 100)}%`;
     }
+
+    // Live daily goal readout (saved + active elapsed time)
+    const todaySaved = KP.Storage.getTodaySeconds();
+    const todayTotal = todaySaved + (s.status === "running" || s.status === "paused" ? elapsedSec : 0);
+    const goalMin = KP.Storage.getDailyGoalMin();
+    el.hudDailyText.textContent = `${Math.floor(todayTotal / 60)}m/${goalMin}m`;
+
+    // Show Finish & Save button whenever a session has meaningful progress
+    el.finishNowBtn.hidden = !(s.status === "running" || s.status === "paused") || elapsedSec < 2;
 
     el.hudWpm.textContent = s.status === "idle" ? "0" : metrics.wpm;
     el.hudRaw.textContent = s.status === "idle" ? "0" : metrics.rawWpm;
@@ -905,7 +974,7 @@
     document.body.classList.remove("is-typing");
 
     const elapsedSec =
-      s.mode === "time" && !s.suddenDeathFailed
+      s.mode === "time" && s.duration > 0 && !s.suddenDeathFailed && KP.Engine.getElapsedSec(s, s.finishedAt) >= s.duration
         ? s.duration
         : Math.max(0.5, KP.Engine.getElapsedSec(s, s.finishedAt));
 
@@ -1355,6 +1424,10 @@
       { label: "Open Quick Guide & Help", tag: "modal", run: () => ($("helpModal").hidden = false) },
       { label: "Live Test — Time 15s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 15 }); switchView("test"); } },
       { label: "Live Test — Time 30s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 30 }); switchView("test"); } },
+      { label: "Live Test — Time 2m (Quick Break)", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 120 }); switchView("test"); } },
+      { label: "Live Test — Time 5m", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 300 }); switchView("test"); } },
+      { label: "Live Test — Time 10m", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 600 }); switchView("test"); } },
+      { label: "Live Test — Unlimited Free Practice (∞)", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 0 }); switchView("test"); } },
       { label: "Live Test — Time 60s", tag: "mode", run: () => { state.mode = "time"; updateSetting({ timeDuration: 60 }); switchView("test"); } },
       { label: "Live Test — 25 Words", tag: "mode", run: () => { state.mode = "words"; updateSetting({ wordCount: 25 }); switchView("test"); } },
       { label: "Live Test — 50 Words", tag: "mode", run: () => { state.mode = "words"; updateSetting({ wordCount: 50 }); switchView("test"); } },
@@ -1513,10 +1586,14 @@
       const [type, val] = btn.dataset.sub.split(":");
       if (type === "time") {
         if (val === "custom") {
-          const input = prompt("Enter custom duration in seconds (5–600):", String(state.settings.timeDuration));
-          const num = parseInt(input, 10);
-          if (!Number.isFinite(num) || num < 5 || num > 600) return;
-          updateSetting({ timeDuration: num });
+          const input = prompt("Enter custom duration in minutes (e.g. 3, 15, 30) or seconds with 's' (e.g. 45s). Max 60m:", "15");
+          if (!input) return;
+          const trimmed = input.trim().toLowerCase();
+          const sec = trimmed.endsWith("s") ? parseInt(trimmed, 10) : parseInt(trimmed, 10) * 60;
+          if (!Number.isFinite(sec) || sec < 10 || sec > 3600) {
+            return showToast("Enter between 10s and 60 minutes");
+          }
+          updateSetting({ timeDuration: sec });
         } else {
           updateSetting({ timeDuration: Number(val) });
         }
@@ -1603,6 +1680,11 @@
     $("restartBtn").addEventListener("click", () => startNewSession(true));
     $("newTextBtn").addEventListener("click", () => startNewSession(false));
     $("pauseBtn").addEventListener("click", togglePause);
+    $("finishNowBtn").addEventListener("click", () => {
+      if (state.session && (state.session.status === "running" || state.session.status === "paused")) {
+        finishSession();
+      }
+    });
     $("resumeBtn").addEventListener("click", togglePause);
     $("pauseRestartBtn").addEventListener("click", () => startNewSession(true));
     $("toggleKbBtn").addEventListener("click", () => updateSetting({ showKeyboard: !state.settings.showKeyboard }));

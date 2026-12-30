@@ -473,7 +473,7 @@ body.zen-mode .app-shell {
   padding: 0 4px;
 }
 
-.hud-left { display: flex; align-items: baseline; gap: 8px; }
+.hud-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .hud-primary {
   font-family: var(--font-mono);
   font-size: 1.9rem;

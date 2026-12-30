@@ -22,12 +22,11 @@ KP.Home = (function () {
   ];
 
   function getDailyGoalMin() {
-    const v = parseInt(localStorage.getItem(GOAL_KEY) || "10", 10);
-    return Number.isFinite(v) && v >= 5 && v <= 60 ? v : 10;
+    return KP.Storage.getDailyGoalMin();
   }
 
   function setDailyGoalMin(mins) {
-    localStorage.setItem(GOAL_KEY, String(mins));
+    KP.Storage.setDailyGoalMin(mins);
     render();
   }
 
@@ -181,7 +180,7 @@ KP.Home = (function () {
             <div class="goal-meta">
               <span>${lv.intoLevel}/${lv.xpPerLevel} XP to Lv. ${lv.level + 1}</span>
               <select id="dailyGoalSelect" class="mini-select" style="padding:2px 6px;font-size:0.72rem" aria-label="Daily goal minutes">
-                ${[5, 10, 15, 20, 30].map((m) => `<option value="${m}" ${m === goalMin ? "selected" : ""}>${m}m</option>`).join("")}
+                ${[5, 10, 15, 20, 30, 45, 60].map((m) => `<option value="${m}" ${m === goalMin ? "selected" : ""}>${m}m</option>`).join("")}
               </select>
             </div>
             <div class="goal-meta">
