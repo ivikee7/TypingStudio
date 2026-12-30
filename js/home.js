@@ -134,6 +134,11 @@ KP.Home = (function () {
     const badges = getBadges(summary, lv, lessonsDone, bestAcc);
     const unlockedCount = badges.filter((b) => b.ok).length;
     const challenge = getDailyChallenge();
+    const todayRuns = history.filter((h) => h.dateKey === todayKey);
+    const doneWarmup = todayRuns.length >= 1;
+    const doneAdaptive = todayRuns.some((h) => h.mode === "practice" || h.subMode === "Weak-Key Drill" || h.subMode === "Letter Unlock");
+    const doneBench = todayRuns.some((h) => (h.elapsed || 0) >= 55 || h.subMode === "1m");
+    const adaptiveState = window.KP && KP.Adaptive ? KP.Adaptive.getState() : { unlockedCount: 6, totalLetters: 26 };
 
     const greeting =
       summary.totalRuns === 0
@@ -156,8 +161,8 @@ KP.Home = (function () {
           </p>
           <div class="hero-cta-row">
             <button class="btn primary" data-go="test">Start 30s Speed Test</button>
-            <button class="btn" data-go="${weak.length ? "weak" : "practice"}">${weak.length ? "Drill Weak Keys" : "Touch Typing Course"}</button>
-            <button class="btn" data-go="code">Code Mode</button>
+            <button class="btn" data-go="unlock">Letter-Unlock Drill</button>
+            <button class="btn" data-go="${weak.length ? "weak" : "code"}">${weak.length ? "Weak Keys" : "Code Mode"}</button>
           </div>
         </div>
 
@@ -188,6 +193,27 @@ KP.Home = (function () {
               <span>Avg Acc: <strong>${summary.avgAcc || 0}%</strong></span>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div class="routine-card">
+        <div class="home-section-head">
+          <h3>Today's Guided Routine</h3>
+          <span class="muted-small">${[doneWarmup, doneAdaptive, doneBench].filter(Boolean).length}/3 complete</span>
+        </div>
+        <div class="routine-steps">
+          <button class="rt-step ${doneWarmup ? "done" : ""}" data-go="test">
+            <span class="rt-num">${doneWarmup ? "✓" : "1"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">Warm-Up Run</span><span class="rt-sub">Quick 30s or 2m focus</span></span>
+          </button>
+          <button class="rt-step ${doneAdaptive ? "done" : ""}" data-go="unlock">
+            <span class="rt-num">${doneAdaptive ? "✓" : "2"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">Adaptive Unlock (${adaptiveState.unlockedCount}/${adaptiveState.totalLetters})</span><span class="rt-sub">Keybr-style muscle memory</span></span>
+          </button>
+          <button class="rt-step ${doneBench ? "done" : ""}" data-go="bench1m">
+            <span class="rt-num">${doneBench ? "✓" : "3"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">1-Minute Benchmark</span><span class="rt-sub">Lock in today's PB WPM</span></span>
+          </button>
         </div>
       </div>
 
@@ -236,7 +262,28 @@ KP.Home = (function () {
 
       <div class="home-bottom-grid">
         <div class="daily-card">
-          <div class="home-section-head">
+          <div class="routine-card">
+        <div class="home-section-head">
+          <h3>Today's Guided Routine</h3>
+          <span class="muted-small">${[doneWarmup, doneAdaptive, doneBench].filter(Boolean).length}/3 complete</span>
+        </div>
+        <div class="routine-steps">
+          <button class="rt-step ${doneWarmup ? "done" : ""}" data-go="test">
+            <span class="rt-num">${doneWarmup ? "✓" : "1"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">Warm-Up Run</span><span class="rt-sub">Quick 30s or 2m focus</span></span>
+          </button>
+          <button class="rt-step ${doneAdaptive ? "done" : ""}" data-go="unlock">
+            <span class="rt-num">${doneAdaptive ? "✓" : "2"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">Adaptive Unlock (${adaptiveState.unlockedCount}/${adaptiveState.totalLetters})</span><span class="rt-sub">Keybr-style muscle memory</span></span>
+          </button>
+          <button class="rt-step ${doneBench ? "done" : ""}" data-go="bench1m">
+            <span class="rt-num">${doneBench ? "✓" : "3"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">1-Minute Benchmark</span><span class="rt-sub">Lock in today's PB WPM</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-section-head">
             <h3>Daily Featured Quote</h3>
             <span class="level-badge">Today</span>
           </div>
@@ -249,7 +296,28 @@ KP.Home = (function () {
         </div>
 
         <div class="daily-card">
-          <div class="home-section-head">
+          <div class="routine-card">
+        <div class="home-section-head">
+          <h3>Today's Guided Routine</h3>
+          <span class="muted-small">${[doneWarmup, doneAdaptive, doneBench].filter(Boolean).length}/3 complete</span>
+        </div>
+        <div class="routine-steps">
+          <button class="rt-step ${doneWarmup ? "done" : ""}" data-go="test">
+            <span class="rt-num">${doneWarmup ? "✓" : "1"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">Warm-Up Run</span><span class="rt-sub">Quick 30s or 2m focus</span></span>
+          </button>
+          <button class="rt-step ${doneAdaptive ? "done" : ""}" data-go="unlock">
+            <span class="rt-num">${doneAdaptive ? "✓" : "2"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">Adaptive Unlock (${adaptiveState.unlockedCount}/${adaptiveState.totalLetters})</span><span class="rt-sub">Keybr-style muscle memory</span></span>
+          </button>
+          <button class="rt-step ${doneBench ? "done" : ""}" data-go="bench1m">
+            <span class="rt-num">${doneBench ? "✓" : "3"}</span>
+            <span class="rt-info"><span class="rt-title" style="display:block">1-Minute Benchmark</span><span class="rt-sub">Lock in today's PB WPM</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-section-head">
             <h3>Achievements</h3>
             <span class="muted-small">${unlockedCount}/${badges.length} unlocked</span>
           </div>

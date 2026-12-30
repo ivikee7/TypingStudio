@@ -296,6 +296,54 @@
   min-width: 0;
 }
 
+/* Guided 15-Minute Daily Routine */
+.routine-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+}
+.routine-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.rt-step {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  transition: border-color 0.14s ease;
+}
+.rt-step:hover { border-color: var(--accent); }
+.rt-step.done { border-color: var(--success); background: rgba(52, 211, 153, 0.09); }
+.rt-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.rt-step.done .rt-num { background: var(--success); color: #051b12; }
+.rt-info { min-width: 0; }
+.rt-title { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.rt-sub { font-size: 0.73rem; color: var(--muted); }
+
+@media (max-width: 780px) {
+  .routine-steps { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 900px) {
   .home-hero,
   .home-bottom-grid { grid-template-columns: 1fr; }

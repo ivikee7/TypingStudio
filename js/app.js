@@ -13,6 +13,8 @@
     activeLesson: null,
     activeCustom: null,
     activeWeakDrill: false,
+    activeUnlockDrill: false,
+    activeDuel: null,
     session: null,
     charSpans: [],
     rafId: null,
@@ -43,6 +45,12 @@
     ctxBadge: $("ctxBadge"),
     ctxTitle: $("ctxTitle"),
     ctxExitBtn: $("ctxExitBtn"),
+    arenaAdaptiveWrap: $("arenaAdaptiveWrap"),
+    arenaAdaptiveLabel: $("arenaAdaptiveLabel"),
+    arenaAdaptiveMeta: $("arenaAdaptiveMeta"),
+    arenaAdaptiveStrip: $("arenaAdaptiveStrip"),
+    practiceAdaptiveStrip: $("practiceAdaptiveStrip"),
+    adaptiveTargetSel: $("adaptiveTargetSel"),
     raceTrack: $("raceTrack"),
     raceLanes: $("raceLanes"),
     botSpeedSelect: $("botSpeedSelect"),
@@ -287,6 +295,8 @@
       state.activeLesson = null;
       state.activeCustom = null;
       state.activeWeakDrill = false;
+      state.activeUnlockDrill = false;
+      state.activeDuel = null;
       state.mode = "race";
       startNewSession();
     } else if (viewName === "test") {
@@ -296,6 +306,8 @@
       state.activeLesson = null;
       state.activeCustom = null;
       state.activeWeakDrill = false;
+      state.activeUnlockDrill = false;
+      state.activeDuel = null;
       startNewSession();
     }
   }
@@ -386,6 +398,40 @@
         targetWpm: state.activeLesson.targetWpm,
         targetAcc: state.activeLesson.targetAcc,
         targetText: state.activeLesson.text,
+        strictMode: "normal"
+      };
+    }
+
+    if (state.activeUnlockDrill && window.KP && KP.Adaptive) {
+      const lesson = KP.Adaptive.generateLessonText(26);
+      return {
+        mode: "practice",
+        subMode: "Letter Unlock",
+        title: `Focus Key: "${lesson.focus.toUpperCase()}" (${lesson.unlocked.length}/26 unlocked)`,
+        targetText: lesson.text,
+        strictMode: s.strictMode === "sudden" ? "sudden" : s.strictMode === "fix-error" ? "fix-error" : "normal"
+      };
+    }
+
+    if (state.activeDuel) {
+      const d = state.activeDuel;
+      const seed = d.seed || KP.Engine.generateSeed();
+      const targetText =
+        d.text ||
+        KP.Engine.generateWordsText({
+          count: d.count || 32,
+          difficulty: d.diff || s.difficulty,
+          punctuation: !!d.punct,
+          numbers: !!d.num,
+          symbols: !!d.sym,
+          seed
+        });
+      return {
+        mode: "race",
+        subMode: `duel-${d.rivalWpm}wpm`,
+        seed,
+        title: `Duel vs ${d.rivalWpm} WPM Ghost`,
+        targetText,
         strictMode: "normal"
       };
     }
@@ -538,6 +584,16 @@
       el.ctxTitle.textContent = `${state.activeLesson.title} (Goal: ${state.activeLesson.targetWpm} WPM · ${state.activeLesson.targetAcc}%)`;
       el.ctxExitBtn.hidden = false;
       el.activeContextBanner.hidden = false;
+    } else if (state.activeUnlockDrill) {
+      el.ctxBadge.textContent = "Adaptive Unlock";
+      el.ctxTitle.textContent = cfg.title;
+      el.ctxExitBtn.hidden = false;
+      el.activeContextBanner.hidden = false;
+    } else if (state.activeDuel) {
+      el.ctxBadge.textContent = "Ghost Duel";
+      el.ctxTitle.textContent = `Beat your friend's ${state.activeDuel.rivalWpm} WPM ghost (${state.activeDuel.rivalAcc || 96}% acc)`;
+      el.ctxExitBtn.hidden = false;
+      el.activeContextBanner.hidden = false;
     } else if (state.activeWeakDrill) {
       el.ctxBadge.textContent = "Adaptive Drill";
       el.ctxTitle.textContent = cfg.title;
@@ -560,6 +616,14 @@
       el.activeContextBanner.hidden = false;
     } else {
       el.activeContextBanner.hidden = true;
+    }
+
+    el.arenaAdaptiveWrap.hidden = !state.activeUnlockDrill;
+    if (state.activeUnlockDrill && window.KP && KP.Adaptive) {
+      const ast = KP.Adaptive.getState();
+      el.arenaAdaptiveLabel.textContent = `Focus Key: ${ast.focus.toUpperCase()} (${ast.unlockedCount}/${ast.totalLetters} unlocked)`;
+      el.arenaAdaptiveMeta.textContent = `Target: ${ast.targetWpm} WPM per key to unlock next`;
+      KP.Adaptive.renderStrip(el.arenaAdaptiveStrip);
     }
 
     el.raceTrack.hidden = cfg.mode !== "race";
@@ -593,6 +657,7 @@
 
     requestAnimationFrame(() => {
       updateCaret(false);
+      updateActiveWordHighlight();
       KP.Keyboard.highlightNext(el.virtualKeyboard, cfg.targetText[0], el.fingerHint, el.handOverlay, state.settings.showHandGuide);
     });
   }
@@ -705,8 +770,40 @@
     el.progressPace.style.left = `${pct}%`;
   }
 
+  function updateActiveWordHighlight() {
+    if (!state.session || !state.charSpans.length || state.session.mode === "code") return;
+    const text = state.session.targetText;
+    const pos = Math.min(state.session.typed.length, text.length - 1);
+    // Clear previous active word range quickly
+    if (state._activeWordRange) {
+      for (let i = state._activeWordRange[0]; i <= state._activeWordRange[1]; i++) {
+        state.charSpans[i]?.classList.remove("word-active");
+      }
+    }
+    let start = pos;
+    while (start > 0 && text[start - 1] !== " " && text[start - 1] !== "\n") start--;
+    let end = pos;
+    while (end < text.length - 1 && text[end] !== " " && text[end] !== "\n") end++;
+    for (let i = start; i <= end; i++) {
+      const sp = state.charSpans[i];
+      if (sp && !sp.classList.contains("correct") && !sp.classList.contains("incorrect")) {
+        sp.classList.add("word-active");
+      }
+    }
+    state._activeWordRange = [start, end];
+  }
+
   /* -------------------- Bot Race -------------------- */
   function initBots() {
+    if (state.activeDuel) {
+      const dw = state.activeDuel.rivalWpm || 60;
+      state.bots = [
+        { id: "you", name: "You", cls: "is-you", wpm: 0, progress: 0, finishedAt: null, isYou: true },
+        { id: "duel", name: "Friend Ghost", cls: "is-bot-2", targetWpm: dw, progress: 0, finishedAt: null, wobble: 0.04 }
+      ];
+      renderRaceLanes(0);
+      return;
+    }
     const base = Number(state.settings.botWpm) || 55;
     state.bots = [
       { id: "you", name: "You", cls: "is-you", wpm: 0, progress: 0, finishedAt: null, isYou: true },
@@ -779,6 +876,25 @@
     const expected = s.targetText[idx];
     const ok = ch === expected;
 
+    // Stop-on-Error (Monkeytype-style fix-error mode): refuse to advance until right key is pressed
+    if (!ok && s.strictMode === "fix-error") {
+      s.totalKeystrokes += 1;
+      s.totalErrors += 1;
+      s.secErrors += 1;
+      s.streak = 0;
+      const statKey = expected.toLowerCase();
+      if (!s.runKeyStats[statKey]) s.runKeyStats[statKey] = { hits: 0, misses: 0, totalMs: 0, countMs: 0 };
+      s.runKeyStats[statKey].misses += 1;
+      s.events.push({ t: Math.round(elapsedSec * 1000), type: "char", ch, expected, ok: false });
+      const info = KP.DATA.CHAR_TO_KEY_INFO[ch];
+      KP.Audio.playError(state.settings.soundError, state.settings.soundVolume);
+      KP.Keyboard.flashKey(el.virtualKeyboard, keyCodeForFlash || (info && info.code), false);
+      el.typingStage.classList.remove("shake-err");
+      void el.typingStage.offsetWidth;
+      el.typingStage.classList.add("shake-err");
+      return;
+    }
+
     s.typed += ch;
     s.totalKeystrokes += 1;
     s.secKeys += 1;
@@ -835,6 +951,7 @@
     KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[s.typed.length], el.fingerHint, el.handOverlay, state.settings.showHandGuide);
 
     updateCaret(true);
+    updateActiveWordHighlight();
 
     // Sudden Death failure check
     if (!ok && s.strictMode === "sudden") {
@@ -876,6 +993,7 @@
     KP.Keyboard.flashKey(el.virtualKeyboard, "Backspace", true);
     KP.Keyboard.highlightNext(el.virtualKeyboard, s.targetText[idx], el.fingerHint, el.handOverlay, state.settings.showHandGuide);
     updateCaret(true);
+    updateActiveWordHighlight();
   }
 
   function startLoop() {
@@ -1024,6 +1142,14 @@
     state.lastResult = record;
     state.lastEvents = s.events.slice();
 
+    // Update Keybr-style A-Z adaptive letter mastery from every run
+    if (window.KP && KP.Adaptive) {
+      const adRes = KP.Adaptive.recordRun(s.runKeyStats);
+      if (adRes.newlyUnlocked) {
+        setTimeout(() => showToast(`New letter unlocked: ${adRes.newlyUnlocked.toUpperCase()}! (${adRes.unlockedCount}/${adRes.totalLetters})`), 600);
+      }
+    }
+
     KP.Audio.playComplete(state.settings.soundComplete, state.settings.soundVolume, isPB);
     el.streakCount.textContent = `${KP.Storage.getStreak()}d`;
 
@@ -1073,8 +1199,13 @@
       });
       const place = ranked.findIndex((b) => b.isYou) + 1;
       const ord = ["1st", "2nd", "3rd", "4th"][place - 1] || `${place}th`;
+      const duelHeadline = state.activeDuel
+        ? place === 1
+          ? `YOU WON the duel vs ${state.activeDuel.rivalWpm} WPM!`
+          : `So close — Friend Ghost won (${state.activeDuel.rivalWpm} WPM)`
+        : `You finished ${ord}!`;
       el.resRaceBanner.hidden = false;
-      el.resRaceBanner.innerHTML = `<strong>You finished ${ord}!</strong> ${ranked
+      el.resRaceBanner.innerHTML = `<strong>${esc(duelHeadline)}</strong> ${ranked
         .map(
           (b, i) =>
             `<span class="podium-item ${b.isYou ? "is-you" : ""}">#${i + 1} ${esc(b.name)} (${b.wpm} wpm)</span>`
@@ -1203,6 +1334,10 @@
 
   /* -------------------- Practice Studio -------------------- */
   function renderPracticeView() {
+    if (window.KP && KP.Adaptive) {
+      KP.Adaptive.renderStrip(el.practiceAdaptiveStrip);
+      if (el.adaptiveTargetSel) el.adaptiveTargetSel.value = String(KP.Adaptive.getState().targetWpm);
+    }
     const progress = KP.Storage.getLessonProgress();
     const weak = KP.Storage.getWeakKeys(6);
 
@@ -1277,7 +1412,20 @@
   function launchWeakDrill() {
     state.activeLesson = null;
     state.activeCustom = null;
+    state.activeUnlockDrill = false;
+    state.activeDuel = null;
     state.activeWeakDrill = true;
+    state.mode = "practice";
+    showArenaForContext();
+    startNewSession();
+  }
+
+  function launchAdaptiveUnlock() {
+    state.activeLesson = null;
+    state.activeCustom = null;
+    state.activeWeakDrill = false;
+    state.activeDuel = null;
+    state.activeUnlockDrill = true;
     state.mode = "practice";
     showArenaForContext();
     startNewSession();
@@ -1331,6 +1479,39 @@
     KP.Charts.renderHistoryTrendChart(el.trendChart, history);
     KP.Charts.renderActivityHeatmap(el.activityHeatmap, KP.Storage.getDailyActivity());
     KP.Keyboard.render(el.analyticsKeyboard, { heatmap: true, keyStats: KP.Storage.getKeyStats() });
+
+    // Global speed percentile & PB by mode grid
+    const pBadge = $("percentileBadge");
+    const pDesc = $("percentileDesc");
+    const pbGrid = $("pbModeGrid");
+    if (pBadge && pbGrid) {
+      const b = summary.bestWpm;
+      const pctLabel =
+        b === 0 ? "Unranked" :
+        b >= 110 ? "Top 1%" :
+        b >= 95 ? "Top 3%" :
+        b >= 80 ? "Top 8%" :
+        b >= 65 ? "Top 20%" :
+        b >= 50 ? "Top 38%" :
+        b >= 35 ? "Top 62%" : "Building Base";
+      pBadge.textContent = pctLabel;
+      pDesc.textContent = b > 0
+        ? `Your personal best of ${b} WPM places you roughly in the ${pctLabel} of global typists (average is ~40 WPM).`
+        : "Complete a typing test to unlock your global speed percentile estimate.";
+
+      const pbs = KP.Storage.getPersonalBests();
+      const slots = [
+        ["time_15s", "15s"], ["time_30s", "30s"], ["time_1m", "1m"], ["time_2m", "2m"],
+        ["time_5m", "5m"], ["time_10m", "10m"], ["words_25", "25 words"], ["words_50", "50 words"],
+        ["words_100", "100 words"], ["code_javascript", "JS Code"], ["code_python", "Python"]
+      ];
+      pbGrid.innerHTML = slots
+        .map(([key, label]) => {
+          const hit = pbs[key];
+          return `<div class="pb-tile"><span>${label}</span><strong>${hit ? hit.wpm : "—"}</strong><small>${hit ? `${hit.accuracy}% acc` : "no run"}</small></div>`;
+        })
+        .join("");
+    }
 
     renderKeyStatsTable();
     renderHistoryTable();
@@ -1457,6 +1638,7 @@
       { label: "Procedural: Numbers, Dates & Currency Drill", tag: "drill", run: () => launchProcNumbers() },
       { label: "Procedural: Hard Bigram Fluency Drill", tag: "drill", run: () => launchProcBigram() },
       { label: "Procedural: Infinite Code Generator", tag: "drill", run: () => launchProcCode() },
+      { label: "Adaptive Letter-Unlock Drill (Keybr-style)", tag: "drill", run: () => launchAdaptiveUnlock() },
       { label: "Start Adaptive Weak-Key Drill", tag: "drill", run: () => launchWeakDrill() },
       { label: "Open Custom Text & Import", tag: "view", run: () => switchView("custom") },
       { label: "Open Analytics & Heatmap", tag: "view", run: () => switchView("stats") },
@@ -1689,11 +1871,11 @@
     });
 
     $("strictChip").addEventListener("click", () => {
-      const order = ["normal", "sudden", "confidence", "blind"];
+      const order = ["normal", "fix-error", "sudden", "confidence", "blind"];
       const next = order[(order.indexOf(state.settings.strictMode) + 1) % order.length];
       updateSetting({ strictMode: next });
       startNewSession();
-      showToast(`Rule: ${next}`);
+      showToast(next === "fix-error" ? "Rule: fix-error (must fix typos to advance)" : `Rule: ${next}`);
     });
 
     $("paceChip").addEventListener("click", () => {
@@ -1732,7 +1914,8 @@
     });
 
     el.ctxExitBtn.addEventListener("click", () => {
-      if (state.activeLesson || state.activeWeakDrill) switchView("practice");
+      state.activeDuel = null;
+      if (state.activeLesson || state.activeWeakDrill || state.activeUnlockDrill) switchView("practice");
       else if (state.activeCustom) switchView("custom");
       else switchView("test");
     });
@@ -1923,9 +2106,33 @@
     });
 
     // Results actions
-    $("resNextBtn").addEventListener("click", () => startNewSession(false));
+    $("resNextBtn").addEventListener("click", () => {
+      if (state.activeUnlockDrill) return launchAdaptiveUnlock();
+      startNewSession(false);
+    });
     $("resRetryBtn").addEventListener("click", () => startNewSession(true));
     $("resWeakDrillBtn").addEventListener("click", launchWeakDrill);
+    $("resDuelBtn").addEventListener("click", () => {
+      if (!state.session || !state.lastResult) return;
+      const duel = {
+        duel: true,
+        seed: state.session.seed,
+        diff: state.settings.difficulty,
+        punct: state.settings.punctuation,
+        num: state.settings.numbers,
+        sym: state.settings.symbols,
+        count: Math.min(45, state.session.targetText.trim().split(/\s+/).length),
+        rivalWpm: Math.max(15, state.lastResult.wpm),
+        rivalAcc: state.lastResult.accuracy,
+        text: state.session.targetText.length > 420
+          ? state.session.targetText.slice(0, 420).replace(/\s+\S*$/, "").trim()
+          : state.session.targetText
+      };
+      const enc = KP.Engine.encodeChallenge(duel);
+      const url = `${location.origin}${location.pathname}#duel=${enc}`;
+      navigator.clipboard?.writeText(url).catch(() => {});
+      showToast("Ghost Duel link copied — send it to a friend!");
+    });
     $("resShareCardBtn").addEventListener("click", () => {
       if (state.lastResult) KP.Charts.exportResultCardPNG(state.lastResult, el.resModeLabel.textContent);
     });
@@ -1946,7 +2153,14 @@
     });
 
     // Practice view
+    $("launchUnlockBtn").addEventListener("click", launchAdaptiveUnlock);
     $("launchAdaptiveBtn").addEventListener("click", launchWeakDrill);
+    el.adaptiveTargetSel.addEventListener("change", (e) => {
+      if (window.KP && KP.Adaptive) {
+        KP.Adaptive.setTargetWpm(Number(e.target.value));
+        KP.Adaptive.renderStrip(el.practiceAdaptiveStrip);
+      }
+    });
     el.lessonsContainer.addEventListener("click", (e) => {
       const card = e.target.closest("[data-lesson-id]");
       if (card) launchLesson(card.dataset.lessonId);
@@ -2108,12 +2322,20 @@
   /* -------------------- Bootstrap -------------------- */
   function checkUrlChallenge() {
     const hash = location.hash || "";
+    const duelMatch = hash.match(/^#duel=([A-Za-z0-9\-_]+)/);
+    if (duelMatch) {
+      const decoded = KP.Engine.decodeChallenge(duelMatch[1]);
+      if (decoded) {
+        history.replaceState(null, "", location.pathname + location.search);
+        return { kind: "duel", data: decoded };
+      }
+    }
     const match = hash.match(/^#challenge=([A-Za-z0-9\-_]+)/);
     if (!match) return null;
     const decoded = KP.Engine.decodeChallenge(match[1]);
     if (decoded) {
       history.replaceState(null, "", location.pathname + location.search);
-      return decoded;
+      return { kind: "challenge", data: decoded };
     }
     return null;
   }
@@ -2123,11 +2345,17 @@
     if (state.settings.zenMode) state.settings.zenMode = false;
     applySettings();
     bindEvents();
-    const challenge = checkUrlChallenge();
-    if (challenge) {
-      state.mode = challenge.mode || "time";
+    const shared = checkUrlChallenge();
+    if (shared && shared.kind === "duel") {
+      state.activeDuel = shared.data;
+      state.mode = "race";
       showArenaForContext();
-      startNewSession(false, challenge);
+      startNewSession();
+      showToast(`Ghost Duel loaded! Beat ${shared.data.rivalWpm} WPM!`);
+    } else if (shared && shared.kind === "challenge") {
+      state.mode = shared.data.mode || "time";
+      showArenaForContext();
+      startNewSession(false, shared.data);
       showToast("Loaded shared challenge!");
     } else {
       switchView("home");
@@ -2181,6 +2409,20 @@
   };
   KP.navigate = function (dest) {
     if (dest === "weak") return launchWeakDrill();
+    if (dest === "unlock") return launchAdaptiveUnlock();
+    if (dest === "bench1m") {
+      state.mode = "time";
+      updateSetting({ timeDuration: 60 });
+      state.activeLesson = null;
+      state.activeCustom = null;
+      state.activeWeakDrill = false;
+      state.activeUnlockDrill = false;
+      state.activeDuel = null;
+      showArenaForContext();
+      startNewSession();
+      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.view === "test"));
+      return;
+    }
     if (dest === "code") {
       state.mode = "code";
       state.activeLesson = null;

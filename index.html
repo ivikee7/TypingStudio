@@ -279,6 +279,15 @@
           </div>
         </div>
 
+        <!-- Adaptive Letter-Unlock Strip (visible during Adaptive Unlock drill) -->
+        <div class="adaptive-strip-wrap" id="arenaAdaptiveWrap" hidden>
+          <div class="adaptive-strip-head">
+            <span id="arenaAdaptiveLabel">Adaptive Letter Unlock</span>
+            <span class="muted-small" id="arenaAdaptiveMeta">Focus builds muscle memory one key at a time</span>
+          </div>
+          <div class="adaptive-strip" id="arenaAdaptiveStrip"></div>
+        </div>
+
         <!-- Live Bot Race Track (visible in race mode) -->
         <div class="race-track" id="raceTrack" hidden>
           <div class="race-header">
@@ -481,6 +490,7 @@
             <button class="btn primary" id="resNextBtn">Next Test</button>
             <button class="btn" id="resRetryBtn">Repeat Same Text</button>
             <button class="btn" id="resWeakDrillBtn">Practice Weak Keys</button>
+            <button class="btn" id="resDuelBtn" title="Share a link so a friend races your live ghost run">Duel a Friend</button>
             <button class="btn" id="resShareCardBtn">Download PNG Card</button>
             <button class="btn" id="resCopyBtn">Copy Summary</button>
           </div>
@@ -492,9 +502,29 @@
         <div class="section-header">
           <div>
             <h2>Guided Practice Studio</h2>
-            <p class="section-sub">Structured touch-typing curriculum with star mastery plus adaptive drills tailored to your weak keys.</p>
+            <p class="section-sub">Keybr-style adaptive letter unlocking, structured touch-typing lessons with star mastery, and targeted weak-key drills.</p>
           </div>
-          <button class="btn primary" id="launchAdaptiveBtn">Start Adaptive Weak-Key Drill</button>
+          <div class="header-actions">
+            <button class="btn primary" id="launchUnlockBtn">Start Letter-Unlock Drill</button>
+            <button class="btn" id="launchAdaptiveBtn">Weak-Key Drill</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head">
+            <h3>Adaptive A–Z Letter Mastery (Keybr-Style)</h3>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <label for="adaptiveTargetSel" class="muted-small">Unlock target:</label>
+              <select id="adaptiveTargetSel" class="mini-select">
+                <option value="25">25 WPM (Beginner)</option>
+                <option value="35" selected>35 WPM (Standard)</option>
+                <option value="50">50 WPM (Fast)</option>
+                <option value="70">70 WPM (Pro)</option>
+              </select>
+            </div>
+          </div>
+          <div class="adaptive-strip" id="practiceAdaptiveStrip"></div>
+          <p class="muted-small" style="margin:10px 0 0">Starts with <strong>E, N, I, T, R, L</strong> and automatically unlocks the next letter as you hit your speed &amp; accuracy target.</p>
         </div>
 
         <div class="weak-banner" id="practiceWeakBanner"></div>
@@ -552,6 +582,15 @@
         </div>
 
         <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="card" id="benchmarkCard">
+          <div class="card-head">
+            <h3>Global Speed Percentile &amp; Mode Personal Bests</h3>
+            <span class="level-badge" id="percentileBadge">—</span>
+          </div>
+          <p class="muted-small" id="percentileDesc" style="margin:0 0 12px">Complete a typing test to see where your speed ranks against global averages.</p>
+          <div class="pb-mode-grid" id="pbModeGrid"></div>
+        </div>
 
         <div class="analytics-two-col">
           <div class="card">
@@ -848,6 +887,7 @@
   <script src="./js/keyboard.js" defer></script>
   <script src="./js/content-pack.js" defer></script>
   <script src="./js/live-content.js" defer></script>
+  <script src="./js/adaptive.js" defer></script>
   <script src="./js/home.js" defer></script>
   <script src="./js/app.js" defer></script>
 </body>
