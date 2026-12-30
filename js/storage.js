@@ -1,4 +1,4 @@
-/* KeyPulse — Persistence, Settings, Stats, Streaks, Lessons, Custom Texts, Export/Import */
+/* TypingStudio — Persistence, Settings, Stats, Streaks, Lessons, Custom Texts, Export/Import */
 window.KP = window.KP || {};
 
 KP.Storage = (function () {
@@ -328,7 +328,7 @@ KP.Storage = (function () {
   function exportAllJSON() {
     return JSON.stringify(
       {
-        app: "KeyPulse",
+        app: "TypingStudio",
         version: 1,
         exportedAt: new Date().toISOString(),
         settings: getSettings(),

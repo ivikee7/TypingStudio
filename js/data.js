@@ -1,4 +1,4 @@
-/* KeyPulse — Data Module: wordlists, quotes, paragraphs, code snippets, lessons, keyboard map, themes */
+/* TypingStudio — Data Module: wordlists, quotes, paragraphs, code snippets, lessons, keyboard map, themes */
 window.KP = window.KP || {};
 
 KP.DATA = (function () {
@@ -128,7 +128,7 @@ KP.DATA = (function () {
     { text: "Details matter, it is worth waiting to get it right. Precision today creates speed tomorrow.", author: "Steve Jobs", length: "medium" },
     { text: "Good design is as little design as possible. Less, but better, because it concentrates on the essential aspects, and the products are not burdened with non-essentials.", author: "Dieter Rams", length: "long" },
     { text: "The computer was born to solve problems that did not exist before. Yet the clearest tools always stay quiet, fast, and dependable under your fingertips.", author: "Bill Gates (adapted)", length: "long" },
-    { text: "Fast typing is not about hammering keys at maximum force; it is about relaxing your shoulders, keeping your wrists neutral, maintaining a steady rhythm, and trusting muscle memory to carry your hands across the home row.", author: "KeyPulse Guide", length: "long" },
+    { text: "Fast typing is not about hammering keys at maximum force; it is about relaxing your shoulders, keeping your wrists neutral, maintaining a steady rhythm, and trusting muscle memory to carry your hands across the home row.", author: "TypingStudio Guide", length: "long" },
     { text: "Science is a way of thinking much more than it is a body of knowledge. Every observation invites a sharper question, and every careful test brings us closer to how the world truly behaves.", author: "Carl Sagan (adapted)", length: "long" },
     { text: "Measuring programming progress by lines of code is like measuring aircraft building progress by weight. Clarity, resilience, and simplicity matter far more than sheer volume.", author: "Bill Gates (adapted)", length: "long" }
   ];

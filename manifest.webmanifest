@@ -1,6 +1,6 @@
 {
-  "name": "KeyPulse — Typing Practice & Live Test",
-  "short_name": "KeyPulse",
+  "name": "TypingStudio — Typing Practice & Live Test",
+  "short_name": "TypingStudio",
   "description": "Full-featured typing practice studio, live speed tests, bot races, adaptive weak-key drills, and deep analytics.",
   "start_url": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
-/* KeyPulse — Expanded Typing Content Pack (words, quotes, prose paragraphs, code snippets) */
+/* TypingStudio — Expanded Typing Content Pack (words, quotes, prose paragraphs, code snippets) */
 window.KP = window.KP || {};
 
 (function () {
@@ -63,12 +63,12 @@ window.KP = window.KP || {};
     { text: "The best time to plant a tree was twenty years ago. The second best time is now.", author: "Chinese Proverb", length: "medium" },
     { text: "Knowing is not enough; we must apply. Willing is not enough; we must do.", author: "Bruce Lee", length: "medium" },
     { text: "A journey of a thousand miles begins with a single deliberate step.", author: "Lao Tzu", length: "medium" },
-    { text: "To write well is to think clearly. Every sentence you refine sharpens the mind behind it.", author: "KeyPulse Guide", length: "medium" },
+    { text: "To write well is to think clearly. Every sentence you refine sharpens the mind behind it.", author: "TypingStudio Guide", length: "medium" },
     { text: "Creativity is intelligence having fun while exploring unfamiliar connections.", author: "Albert Einstein (adapted)", length: "medium" },
     { text: "Amateurs wait for inspiration to strike before they begin. Professionals keep a steady schedule, show up even when energy feels low, and trust consistent effort to carry them forward.", author: "Steven Pressfield (adapted)", length: "long" },
-    { text: "Technology works best when it stays out of your way and amplifies human focus, judgment, and precision rather than competing endlessly for your attention.", author: "KeyPulse Guide", length: "long" },
-    { text: "Real confidence is not the absence of mistakes; it is the calm conviction that you can notice an error, adapt quickly, and continue without losing your rhythm.", author: "KeyPulse Guide", length: "long" },
-    { text: "Never underestimate the compound effect of reading ten thoughtful pages, practicing ten calm minutes, and staying consistent every single morning.", author: "KeyPulse Guide", length: "long" }
+    { text: "Technology works best when it stays out of your way and amplifies human focus, judgment, and precision rather than competing endlessly for your attention.", author: "TypingStudio Guide", length: "long" },
+    { text: "Real confidence is not the absence of mistakes; it is the calm conviction that you can notice an error, adapt quickly, and continue without losing your rhythm.", author: "TypingStudio Guide", length: "long" },
+    { text: "Never underestimate the compound effect of reading ten thoughtful pages, practicing ten calm minutes, and staying consistent every single morning.", author: "TypingStudio Guide", length: "long" }
   );
 
   KP.DATA.PARAGRAPHS.push(

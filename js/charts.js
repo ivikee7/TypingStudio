@@ -1,4 +1,4 @@
-/* KeyPulse — Crisp Inline SVG Charts & Canvas Result Card Exporter */
+/* TypingStudio — Crisp Inline SVG Charts & Canvas Result Card Exporter */
 window.KP = window.KP || {};
 
 KP.Charts = (function () {
@@ -262,10 +262,10 @@ KP.Charts = (function () {
     // Brand header
     ctx.fillStyle = accent;
     ctx.font = "700 28px Inter, system-ui, sans-serif";
-    ctx.fillText("KeyPulse", 88, 104);
+    ctx.fillText("TypingStudio", 88, 104);
     ctx.fillStyle = muted;
     ctx.font = "500 20px Inter, system-ui, sans-serif";
-    ctx.fillText(`·  ${modeLabel}`, 215, 104);
+    ctx.fillText(`·  ${modeLabel}`, 282, 104);
 
     if (result.isPB) {
       ctx.fillStyle = accent;
@@ -355,7 +355,7 @@ KP.Charts = (function () {
     ctx.fillText(new Date().toLocaleDateString(undefined, { dateStyle: "medium" }), 992, 482);
 
     const a = document.createElement("a");
-    a.download = `keypulse-${result.wpm}wpm-${Date.now()}.png`;
+    a.download = `typingstudio-${result.wpm}wpm-${Date.now()}.png`;
     a.href = canvas.toDataURL("image/png");
     a.click();
   }

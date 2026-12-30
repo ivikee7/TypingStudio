@@ -1,4 +1,4 @@
-/* KeyPulse — Live Public Typing Feeds (with offline fallback) & Infinite Procedural Typing Generators */
+/* TypingStudio — Live Public Typing Feeds (with offline fallback) & Infinite Procedural Typing Generators */
 window.KP = window.KP || {};
 
 KP.Live = (function () {

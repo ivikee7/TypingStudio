@@ -1,4 +1,4 @@
-/* KeyPulse — Home Hub, Daily Goal Ring, XP/Levels, Typing Achievements & Smart Coaching */
+/* TypingStudio — Home Hub, Daily Goal Ring, XP/Levels, Typing Achievements & Smart Coaching */
 window.KP = window.KP || {};
 
 KP.Home = (function () {
@@ -18,7 +18,7 @@ KP.Home = (function () {
     "Speed Specialist",
     "Keystroke Pro",
     "Grandmaster",
-    "KeyPulse Legend"
+    "TypingStudio Legend"
   ];
 
   function getDailyGoalMin() {
@@ -137,7 +137,7 @@ KP.Home = (function () {
 
     const greeting =
       summary.totalRuns === 0
-        ? "Welcome to KeyPulse"
+        ? "Welcome to TypingStudio"
         : summary.streak >= 3
           ? `${summary.streak}-day streak — keep the momentum`
           : "Ready to sharpen your typing speed?";

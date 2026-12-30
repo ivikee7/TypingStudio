@@ -1,4 +1,4 @@
-# KeyPulse — Professional Typing Practice & Live Speed Test
+# TypingStudio — Professional Typing Practice & Live Speed Test
 
 A fast, zero-dependency, professional typing practice studio and live WPM speed test built with pure HTML, CSS, and JavaScript. Designed for instant hosting on **GitHub Pages** with zero build steps.
 

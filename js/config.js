@@ -1,9 +1,9 @@
-/* KeyPulse — Centralized Runtime Configuration (static-host equivalent of .env)
+/* TypingStudio — Centralized Runtime Configuration (static-host equivalent of .env)
  * Edit values here and push to GitHub Pages — no build step required.
  */
 window.KP_CONFIG = {
   // App Identity
-  APP_NAME: "KeyPulse",
+  APP_NAME: "TypingStudio",
 
   // Analytics: Google Tag Manager container ID (leave "" to disable)
   GTM_ID: "GTM-KMX2Q6DV",

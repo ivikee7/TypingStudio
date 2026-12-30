@@ -1,4 +1,4 @@
-/* KeyPulse — Main UI Controller & Application Orchestrator */
+/* TypingStudio — Main UI Controller & Application Orchestrator */
 (function () {
   "use strict";
 
@@ -1932,7 +1932,7 @@
     $("resCopyBtn").addEventListener("click", () => {
       if (!state.lastResult) return;
       const r = state.lastResult;
-      const summary = `KeyPulse · ${el.resModeLabel.textContent}\n${r.wpm} WPM | ${r.accuracy}% Acc | ${r.rawWpm} Raw | ${r.consistency}% Consistency | ${r.elapsed}s`;
+      const summary = `TypingStudio · ${el.resModeLabel.textContent}\n${r.wpm} WPM | ${r.accuracy}% Acc | ${r.rawWpm} Raw | ${r.consistency}% Consistency | ${r.elapsed}s`;
       navigator.clipboard?.writeText(summary).catch(() => {});
       showToast("Summary copied to clipboard!");
     });
@@ -2016,10 +2016,10 @@
     });
 
     $("exportCsvBtn").addEventListener("click", () => {
-      downloadFile(KP.Storage.exportHistoryCSV(), "keypulse-history.csv", "text/csv");
+      downloadFile(KP.Storage.exportHistoryCSV(), "typingstudio-history.csv", "text/csv");
     });
     $("exportJsonBtn").addEventListener("click", () => {
-      downloadFile(KP.Storage.exportAllJSON(), "keypulse-backup.json", "application/json");
+      downloadFile(KP.Storage.exportAllJSON(), "typingstudio-backup.json", "application/json");
     });
     $("importJsonInput").addEventListener("change", (e) => {
       const file = e.target.files?.[0];

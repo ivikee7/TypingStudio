@@ -1,4 +1,4 @@
-/* KeyPulse — Core Typing Engine, Seeded Generator & Replay Tracker */
+/* TypingStudio — Core Typing Engine, Seeded Generator & Replay Tracker */
 window.KP = window.KP || {};
 
 KP.Engine = (function () {

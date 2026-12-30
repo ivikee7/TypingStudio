@@ -1,4 +1,4 @@
-/* KeyPulse — Web Audio API Synthesized Sound Engine (zero external files) */
+/* TypingStudio — Web Audio API Synthesized Sound Engine (zero external files) */
 window.KP = window.KP || {};
 
 KP.Audio = (function () {

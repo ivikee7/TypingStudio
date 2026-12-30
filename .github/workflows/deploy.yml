@@ -1,4 +1,4 @@
-name: Deploy KeyPulse to GitHub Pages
+name: Deploy TypingStudio to GitHub Pages
 
 on:
   push:

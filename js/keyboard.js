@@ -1,4 +1,4 @@
-/* KeyPulse — Interactive On-Screen Keyboard & Accuracy Heatmap */
+/* TypingStudio — Interactive On-Screen Keyboard & Accuracy Heatmap */
 window.KP = window.KP || {};
 
 KP.Keyboard = (function () {
