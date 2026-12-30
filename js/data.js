@@ -450,6 +450,10 @@ KP.DATA = (function () {
 
   const THEMES = [
     { id: "midnight", name: "Midnight Slate", swatches: ["#0f131b", "#181f2c", "#f59e0b", "#e2e8f0"] },
+    { id: "dracula", name: "Dracula", swatches: ["#282a36", "#343746", "#bd93f9", "#f8f8f2"] },
+    { id: "tokyo", name: "Tokyo Night", swatches: ["#1a1b26", "#24283b", "#7aa2f7", "#c0caf5"] },
+    { id: "catppuccin", name: "Catppuccin Mocha", swatches: ["#1e1e2e", "#2a2a3d", "#f5c2e7", "#cdd6f4"] },
+    { id: "monokai", name: "Monokai Pro", swatches: ["#272822", "#34352e", "#a6e22e", "#f8f8f2"] },
     { id: "nord", name: "Nord Frost", swatches: ["#2e3440", "#3b4252", "#88c0d0", "#eceff4"] },
     { id: "paper", name: "Paper Light", swatches: ["#f6f3ee", "#ece6dc", "#d97706", "#1f242d"] },
     { id: "forest", name: "Forest Terminal", swatches: ["#111c17", "#1a2b23", "#4ade80", "#e2f5ea"] },

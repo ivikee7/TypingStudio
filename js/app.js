@@ -15,6 +15,7 @@
     activeWeakDrill: false,
     activeUnlockDrill: false,
     activeDuel: null,
+    mp: { active: false, roomUrl: "", rivalProgress: 0, rivalWpm: 0, rivalFinishedAt: null, started: false },
     session: null,
     charSpans: [],
     rafId: null,
@@ -147,6 +148,18 @@
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     const themeObj = KP.DATA.THEMES.find((t) => t.id === s.theme);
     if (metaTheme && themeObj) metaTheme.setAttribute("content", themeObj.swatches[0]);
+
+    // Optional custom hex accent color override
+    if (s.customAccent && /^#[0-9a-fA-F]{6}$/.test(s.customAccent)) {
+      document.documentElement.style.setProperty("--accent", s.customAccent);
+      const r = parseInt(s.customAccent.slice(1, 3), 16);
+      const g = parseInt(s.customAccent.slice(3, 5), 16);
+      const b = parseInt(s.customAccent.slice(5, 7), 16);
+      document.documentElement.style.setProperty("--accent-soft", `rgba(${r}, ${g}, ${b}, 0.16)`);
+    } else {
+      document.documentElement.style.removeProperty("--accent");
+      document.documentElement.style.removeProperty("--accent-soft");
+    }
 
     const fontMap = {
       mono: "var(--font-mono)",
@@ -413,6 +426,14 @@
       };
     }
 
+    if (state.mp.active) {
+      state.bots = [
+        { id: "you", name: "You", cls: "is-you", wpm: 0, progress: 0, finishedAt: null, isYou: true },
+        { id: "p2", name: "Live Rival", cls: "is-bot-1", wpm: state.mp.rivalWpm, progress: state.mp.rivalProgress, finishedAt: state.mp.rivalFinishedAt, isMp: true }
+      ];
+      renderRaceLanes(0);
+      return;
+    }
     if (state.activeDuel) {
       const d = state.activeDuel;
       const seed = d.seed || KP.Engine.generateSeed();
@@ -795,6 +816,14 @@
 
   /* -------------------- Bot Race -------------------- */
   function initBots() {
+    if (state.mp.active) {
+      state.bots = [
+        { id: "you", name: "You", cls: "is-you", wpm: 0, progress: 0, finishedAt: null, isYou: true },
+        { id: "p2", name: "Live Rival", cls: "is-bot-1", wpm: state.mp.rivalWpm, progress: state.mp.rivalProgress, finishedAt: state.mp.rivalFinishedAt, isMp: true }
+      ];
+      renderRaceLanes(0);
+      return;
+    }
     if (state.activeDuel) {
       const dw = state.activeDuel.rivalWpm || 60;
       state.bots = [
@@ -831,6 +860,10 @@
       if (b.isYou) {
         b.progress = youPct;
         b.wpm = metrics.wpm;
+      } else if (b.isMp) {
+        b.progress = state.mp.rivalProgress;
+        b.wpm = state.mp.rivalWpm;
+        b.finishedAt = state.mp.rivalFinishedAt;
       } else if (elapsedSec > 0 && b.finishedAt === null) {
         const wave = 1 + Math.sin(elapsedSec * 1.1 + b.targetWpm) * b.wobble;
         const chars = (b.targetWpm * wave * 5 * elapsedSec) / 60;
@@ -996,6 +1029,17 @@
     updateActiveWordHighlight();
   }
 
+  function handleBackspaceWord() {
+    const s = state.session;
+    if (!s || s.status !== "running" || s.strictMode === "confidence" || s.typed.length === 0) return;
+    // Remove trailing spaces, then remove characters back to previous space/newline
+    let targetLen = s.typed.length;
+    while (targetLen > 0 && (s.typed[targetLen - 1] === " " || s.typed[targetLen - 1] === "\n")) targetLen--;
+    while (targetLen > 0 && s.typed[targetLen - 1] !== " " && s.typed[targetLen - 1] !== "\n") targetLen--;
+    const steps = s.typed.length - targetLen;
+    for (let i = 0; i < steps; i++) handleBackspace();
+  }
+
   function startLoop() {
     stopLoop();
     const tick = () => {
@@ -1006,7 +1050,14 @@
       KP.Engine.recordBucketUpTo(s, elapsedSec);
       updateHUD(elapsedSec);
       updatePaceCaret(elapsedSec);
-      if (s.mode === "race") renderRaceLanes(elapsedSec);
+      if (s.mode === "race") {
+        renderRaceLanes(elapsedSec);
+        if (state.mp.active && KP.Multiplayer) {
+          const pct = Math.min(100, (s.typed.length / Math.max(1, s.targetText.length)) * 100);
+          const m = KP.Engine.calculateMetrics({ targetText: s.targetText, typed: s.typed, totalKeystrokes: s.totalKeystrokes, totalErrors: s.totalErrors, elapsedSec, buckets: s.buckets });
+          KP.Multiplayer.send({ type: "progress", progress: pct, wpm: m.wpm });
+        }
+      }
 
       if (s.mode === "time" && s.duration > 0 && elapsedSec >= s.duration) {
         finishSession();
@@ -1152,6 +1203,9 @@
 
     KP.Audio.playComplete(state.settings.soundComplete, state.settings.soundVolume, isPB);
     el.streakCount.textContent = `${KP.Storage.getStreak()}d`;
+    if (state.mp.active && KP.Multiplayer) {
+      KP.Multiplayer.send({ type: "finish", elapsed: elapsedSec, wpm: record.wpm });
+    }
 
     renderResults(record, s, isPB);
     if (isPB && !s.suddenDeathFailed) launchConfetti();
@@ -1599,6 +1653,7 @@
     $("setFocusMode").checked = !!s.focusMode;
     $("setLiveWpm").checked = !!s.showLiveWpm;
     $("setHandGuide").checked = !!s.showHandGuide;
+    $("setCustomAccent").value = s.customAccent || "#f59e0b";
     $("setPaceWpm").value = s.paceWpm;
     $("setSoundProfile").value = s.soundProfile;
     $("setSoundVolume").value = s.soundVolume;
@@ -2070,8 +2125,8 @@
         return;
       }
 
-      // Ignore system modifiers
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Allow Ctrl+Backspace to delete whole word; ignore other system modifiers
+      if ((e.ctrlKey || e.metaKey || e.altKey) && !(e.key === "Backspace" && (e.ctrlKey || e.altKey))) return;
 
       // If results screen is open, Enter starts next test
       if (!el.resultsPanel.hidden) {
@@ -2087,7 +2142,11 @@
       if (e.key === "Backspace") {
         e.preventDefault();
         focusStage();
-        handleBackspace();
+        if (e.ctrlKey || e.altKey) {
+          handleBackspaceWord();
+        } else {
+          handleBackspace();
+        }
         return;
       }
 
@@ -2271,6 +2330,144 @@
     $("setFocusMode").addEventListener("change", (e) => updateSetting({ focusMode: e.target.checked }));
     $("setLiveWpm").addEventListener("change", (e) => updateSetting({ showLiveWpm: e.target.checked }));
     $("setHandGuide").addEventListener("change", (e) => updateSetting({ showHandGuide: e.target.checked }));
+    $("setCustomAccent").addEventListener("input", (e) => updateSetting({ customAccent: e.target.value }));
+    $("resetAccentBtn").addEventListener("click", () => updateSetting({ customAccent: "" }));
+
+    // Live 1v1 P2P Multiplayer Room wiring
+    const mpBar = $("mpBar");
+    const mpStatus = $("mpStatus");
+    const mpJoinForm = $("mpJoinForm");
+    const mpCopyBtn = $("mpCopyBtn");
+    const mpStartBtn = $("mpStartBtn");
+    const mpLeaveBtn = $("mpLeaveBtn");
+
+    function resetMpUI() {
+      state.mp = { active: false, roomUrl: "", rivalProgress: 0, rivalWpm: 0, rivalFinishedAt: null, started: false };
+      mpBar.hidden = true;
+      mpJoinForm.hidden = true;
+      mpCopyBtn.hidden = true;
+      mpStartBtn.hidden = true;
+      mpLeaveBtn.hidden = true;
+      $("raceTrackTitle").textContent = "Live Bot Race";
+    }
+
+    function mpCallbacks() {
+      return {
+        onWaiting: ({ roomCode }) => {
+          mpStatus.textContent = `Room ${roomCode} created — waiting for a friend to join...`;
+          mpCopyBtn.hidden = false;
+          mpLeaveBtn.hidden = false;
+        },
+        onConnected: ({ role, roomCode }) => {
+          state.mp.active = true;
+          $("raceTrackTitle").textContent = `Live 1v1 · Room ${roomCode}`;
+          mpStatus.textContent = role === "host" ? "Friend connected! Click Start Race to begin." : "Connected! Waiting for host to start...";
+          mpStartBtn.hidden = role !== "host";
+          mpLeaveBtn.hidden = false;
+          mpJoinForm.hidden = true;
+        },
+        onMessage: (msg) => {
+          if (msg.type === "start") {
+            state.mp.rivalProgress = 0;
+            state.mp.rivalWpm = 0;
+            state.mp.rivalFinishedAt = null;
+            state.activeDuel = null;
+            state.activeCustom = { title: "Live 1v1 Race", text: msg.text };
+            state.mode = "race";
+            startNewSession();
+            showToast("GO! Race is live!");
+          } else if (msg.type === "progress") {
+            state.mp.rivalProgress = msg.progress || 0;
+            state.mp.rivalWpm = msg.wpm || 0;
+            renderRaceLanes(KP.Engine.getElapsedSec(state.session));
+          } else if (msg.type === "finish") {
+            state.mp.rivalProgress = 100;
+            state.mp.rivalWpm = msg.wpm || 0;
+            state.mp.rivalFinishedAt = msg.elapsed || 0;
+            renderRaceLanes(KP.Engine.getElapsedSec(state.session));
+            showToast(`Rival finished in ${(msg.elapsed || 0).toFixed(1)}s (${msg.wpm} WPM)`);
+          }
+        },
+        onDisconnected: () => {
+          showToast("Rival disconnected");
+          resetMpUI();
+          initBots();
+        },
+        onError: (msg) => {
+          mpStatus.textContent = `Error: ${msg}`;
+        }
+      };
+    }
+
+    $("mpHostBtn").addEventListener("click", async () => {
+      if (!KP.Multiplayer) return;
+      mpBar.hidden = false;
+      mpJoinForm.hidden = true;
+      mpStatus.textContent = "Creating live room...";
+      try {
+        const res = await KP.Multiplayer.hostRoom(mpCallbacks());
+        state.mp.roomUrl = res.url;
+        navigator.clipboard?.writeText(res.url).catch(() => {});
+        showToast(`Room ${res.roomCode} ready — link copied!`);
+      } catch (err) {
+        mpStatus.textContent = err.message || "Could not create room.";
+      }
+    });
+
+    $("mpJoinToggleBtn").addEventListener("click", () => {
+      mpBar.hidden = false;
+      mpJoinForm.hidden = false;
+      $("mpCodeInput").focus();
+    });
+
+    $("mpJoinBtn").addEventListener("click", async () => {
+      const code = ($("mpCodeInput").value || "").trim().toUpperCase();
+      if (!code || !KP.Multiplayer) return;
+      mpStatus.textContent = `Joining room ${code}...`;
+      try {
+        await KP.Multiplayer.joinRoom(code, mpCallbacks());
+        state.mp.roomUrl = `${location.origin}${location.pathname}#room=${code}`;
+      } catch (err) {
+        mpStatus.textContent = err.message || "Could not join room.";
+      }
+    });
+
+    mpCopyBtn.addEventListener("click", () => {
+      if (state.mp.roomUrl) {
+        navigator.clipboard?.writeText(state.mp.roomUrl).catch(() => {});
+        showToast("Room link copied!");
+      }
+    });
+
+    mpStartBtn.addEventListener("click", () => {
+      if (!KP.Multiplayer) return;
+      const raceText = KP.Engine.generateWordsText({ count: 32, difficulty: state.settings.difficulty });
+      let count = 3;
+      mpStartBtn.hidden = true;
+      mpStatus.textContent = `Starting in ${count}...`;
+      const timer = setInterval(() => {
+        count -= 1;
+        if (count > 0) {
+          mpStatus.textContent = `Starting in ${count}...`;
+        } else {
+          clearInterval(timer);
+          mpStatus.textContent = "Race live! Go!";
+          KP.Multiplayer.send({ type: "start", text: raceText });
+          state.mp.rivalProgress = 0;
+          state.mp.rivalWpm = 0;
+          state.mp.rivalFinishedAt = null;
+          state.activeCustom = { title: "Live 1v1 Race", text: raceText };
+          state.mode = "race";
+          startNewSession();
+        }
+      }, 850);
+    });
+
+    mpLeaveBtn.addEventListener("click", () => {
+      KP.Multiplayer?.disconnect();
+      resetMpUI();
+      startNewSession();
+    });
     $("setPaceWpm").addEventListener("change", (e) => updateSetting({ paceWpm: Math.max(15, Math.min(220, Number(e.target.value) || 60)) }));
     $("setSoundProfile").addEventListener("change", (e) => {
       updateSetting({ soundProfile: e.target.value });
@@ -2322,6 +2519,11 @@
   /* -------------------- Bootstrap -------------------- */
   function checkUrlChallenge() {
     const hash = location.hash || "";
+    const roomMatch = hash.match(/^#room=([A-Za-z0-9]{4,8})/);
+    if (roomMatch) {
+      history.replaceState(null, "", location.pathname + location.search);
+      return { kind: "room", code: roomMatch[1].toUpperCase() };
+    }
     const duelMatch = hash.match(/^#duel=([A-Za-z0-9\-_]+)/);
     if (duelMatch) {
       const decoded = KP.Engine.decodeChallenge(duelMatch[1]);
@@ -2346,7 +2548,14 @@
     applySettings();
     bindEvents();
     const shared = checkUrlChallenge();
-    if (shared && shared.kind === "duel") {
+    if (shared && shared.kind === "room") {
+      switchView("race");
+      $("mpBar").hidden = false;
+      $("mpJoinForm").hidden = false;
+      $("mpCodeInput").value = shared.code;
+      setTimeout(() => $("mpJoinBtn").click(), 250);
+      showToast(`Joining live 1v1 room ${shared.code}...`);
+    } else if (shared && shared.kind === "duel") {
       state.activeDuel = shared.data;
       state.mode = "race";
       showArenaForContext();
@@ -2357,6 +2566,14 @@
       showArenaForContext();
       startNewSession(false, shared.data);
       showToast("Loaded shared challenge!");
+    } else if (location.hash === "#test") {
+      switchView("test");
+    } else if (location.hash === "#practice") {
+      switchView("practice");
+    } else if (location.hash === "#race") {
+      switchView("race");
+    } else if (location.hash === "#code") {
+      KP.navigate("code");
     } else {
       switchView("home");
     }
@@ -2407,6 +2624,22 @@
     showArenaForContext();
     startNewSession();
   };
+  KP.applyExperiencePreset = function (level) {
+    if (level === "beginner") {
+      updateSetting({ experienceLevel: "beginner", showKeyboard: true, showHandGuide: true, fingerColors: true, strictMode: "fix-error", difficulty: "easy" });
+      if (KP.Adaptive) KP.Adaptive.setTargetWpm(25);
+      showToast("Configured for Beginner: Finger Guide & Fix-Error ON");
+    } else if (level === "intermediate") {
+      updateSetting({ experienceLevel: "intermediate", showKeyboard: true, showHandGuide: false, fingerColors: true, strictMode: "normal", difficulty: "medium" });
+      if (KP.Adaptive) KP.Adaptive.setTargetWpm(35);
+      showToast("Configured for Intermediate: Balanced Speed & Accuracy");
+    } else if (level === "pro") {
+      updateSetting({ experienceLevel: "pro", showKeyboard: false, showHandGuide: false, focusMode: true, smoothCaret: true, strictMode: "normal", difficulty: "hard" });
+      if (KP.Adaptive) KP.Adaptive.setTargetWpm(60);
+      showToast("Configured for Pro: Distraction-free Focus & Hard Words");
+    }
+  };
+
   KP.navigate = function (dest) {
     if (dest === "weak") return launchWeakDrill();
     if (dest === "unlock") return launchAdaptiveUnlock();

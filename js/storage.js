@@ -16,6 +16,8 @@ KP.Storage = (function () {
 
   const DEFAULT_SETTINGS = {
     theme: "midnight",
+    customAccent: "",
+    experienceLevel: "", // "" | beginner | intermediate | pro
     fontFamily: "mono",
     fontSize: "lg",
     caretStyle: "bar",

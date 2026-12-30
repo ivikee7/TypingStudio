@@ -139,6 +139,7 @@ KP.Home = (function () {
     const doneAdaptive = todayRuns.some((h) => h.mode === "practice" || h.subMode === "Weak-Key Drill" || h.subMode === "Letter Unlock");
     const doneBench = todayRuns.some((h) => (h.elapsed || 0) >= 55 || h.subMode === "1m");
     const adaptiveState = window.KP && KP.Adaptive ? KP.Adaptive.getState() : { unlockedCount: 6, totalLetters: 26 };
+    const expLevel = KP.Storage.getSettings().experienceLevel || "";
 
     const greeting =
       summary.totalRuns === 0
@@ -148,6 +149,15 @@ KP.Home = (function () {
           : "Ready to sharpen your typing speed?";
 
     root.innerHTML = `
+      <div class="level-picker">
+        <span class="lp-label">Tailor TypingStudio to your level:</span>
+        <div class="lp-pills">
+          <button class="lp-btn ${expLevel === "beginner" ? "active" : ""}" data-exp="beginner">Beginner · Learning Keys</button>
+          <button class="lp-btn ${expLevel === "intermediate" ? "active" : ""}" data-exp="intermediate">Intermediate · Building Speed</button>
+          <button class="lp-btn ${expLevel === "pro" ? "active" : ""}" data-exp="pro">Pro · Max WPM &amp; Code</button>
+        </div>
+      </div>
+
       <div class="home-hero">
         <div style="position:relative;z-index:1">
           <div class="hero-eyebrow">
@@ -353,6 +363,13 @@ KP.Home = (function () {
       btn.onclick = () => {
         const dest = btn.dataset.go;
         if (KP.navigate) KP.navigate(dest);
+      };
+    });
+
+    root.querySelectorAll("[data-exp]").forEach((btn) => {
+      btn.onclick = () => {
+        if (KP.applyExperiencePreset) KP.applyExperiencePreset(btn.dataset.exp);
+        render();
       };
     });
   }

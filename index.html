@@ -81,12 +81,15 @@
           "15s, 30s, 1m, 2m, 5m, 10m, custom up to 60m, and unlimited free practice",
           "Translucent over-keyboard hand & finger placement guide",
           "17 structured touch typing lessons across 6 tiers",
-          "Adaptive weak-key drill generator",
-          "Real-time 4-lane Bot Race mode",
+          "Keybr-style adaptive A-Z letter unlocking with pronounceable pseudo-words",
+          "Adaptive weak-key drill generator and slowest bigrams",
+          "Stop-on-Error (fix-error), Sudden Death, Confidence, and Blind challenge rules",
+          "Real-time serverless P2P 1v1 live multiplayer racing and Ghost Duel links",
+          "Real-time 4-lane Bot Race mode (35-120 WPM)",
           "Developer Code Typing for JavaScript, TypeScript, Python, HTML/CSS, and Bash/SQL",
           "Live Wikipedia articles, random quotes, and procedural numbers/dates drills",
           "Interactive WPM chart, keystroke replay, and downloadable PNG result card",
-          "Synthesized mechanical keyboard sound effects and 6 color themes"
+          "Synthesized mechanical keyboard sound effects, 10 pro themes, and custom accent color"
         ]
       },
       {
@@ -288,10 +291,10 @@
           <div class="adaptive-strip" id="arenaAdaptiveStrip"></div>
         </div>
 
-        <!-- Live Bot Race Track (visible in race mode) -->
+        <!-- Live Bot Race / P2P 1v1 Room Track (visible in race mode) -->
         <div class="race-track" id="raceTrack" hidden>
           <div class="race-header">
-            <span class="race-title">Live Bot Race</span>
+            <span class="race-title" id="raceTrackTitle">Live Race</span>
             <div class="race-controls">
               <label for="botSpeedSelect">Rival speed:</label>
               <select id="botSpeedSelect" class="mini-select">
@@ -301,6 +304,20 @@
                 <option value="95">Pro (95 WPM)</option>
                 <option value="120">Elite (120 WPM)</option>
               </select>
+              <button class="mini-btn" id="mpHostBtn" title="Create a live 1v1 human multiplayer room">Live 1v1 Room</button>
+              <button class="mini-btn" id="mpJoinToggleBtn" title="Join a friend's live room">Join Code</button>
+            </div>
+          </div>
+          <div id="mpBar" class="mp-bar" hidden>
+            <div id="mpStatus" class="mp-status">Ready to race a real friend live (peer-to-peer, no account).</div>
+            <div id="mpJoinForm" class="mp-join-form" hidden>
+              <input type="text" id="mpCodeInput" class="mini-input" maxlength="6" placeholder="Room code..." style="width:120px;text-transform:uppercase" />
+              <button class="mini-btn" id="mpJoinBtn">Join</button>
+            </div>
+            <div class="mp-actions">
+              <button class="mini-btn" id="mpCopyBtn" hidden>Copy Room Link</button>
+              <button class="mini-btn" id="mpStartBtn" hidden>Start Race (3-2-1)</button>
+              <button class="mini-btn" id="mpLeaveBtn" hidden>Leave Room</button>
             </div>
           </div>
           <div class="race-lanes" id="raceLanes"></div>
@@ -684,11 +701,11 @@
         <div>
           <h3 class="seo-subhead">Popular Practice Modes</h3>
           <ul class="seo-links">
-            <li><a href="#test" data-seo-go="test">15s, 30s, 1m, 2m, 5m, 10m &amp; Unlimited WPM Test</a></li>
-            <li><a href="#practice" data-seo-go="practice">17-Lesson Touch Typing Course (Home Row to Symbols)</a></li>
-            <li><a href="#weak" data-seo-go="weak">Adaptive Weak-Key &amp; Accuracy Trainer</a></li>
-            <li><a href="#code" data-seo-go="code">JavaScript, TypeScript, Python &amp; SQL Typing</a></li>
-            <li><a href="#race" data-seo-go="race">Live 4-Lane Typing Bot Race</a></li>
+            <li><a href="./1-minute-typing-test.html">1 Minute Typing Test (Free WPM)</a></li>
+            <li><a href="./touch-typing-guide.html">Touch Typing Guide &amp; Finger Chart</a></li>
+            <li><a href="./code-typing-practice.html">Developer Code Typing (JS, TS, Python, SQL)</a></li>
+            <li><a href="./wpm-speed-chart.html">WPM Speed Chart &amp; Global Percentiles</a></li>
+            <li><a href="#race" data-seo-go="race">Live 1v1 Multiplayer &amp; 4-Lane Bot Race</a></li>
           </ul>
         </div>
         <div>
@@ -723,7 +740,14 @@
       </div>
       <div class="modal-body">
         <div class="setting-block">
-          <div class="setting-title">Color Theme</div>
+          <div class="setting-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <span>Color Theme (10 Pro Themes)</span>
+            <label style="display:inline-flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;color:var(--muted);font-weight:600">
+              <span>Custom accent:</span>
+              <input type="color" id="setCustomAccent" value="#f59e0b" style="width:28px;height:24px;border:none;background:none;padding:0;cursor:pointer" />
+              <button class="mini-btn" id="resetAccentBtn" type="button" style="padding:2px 7px;font-size:0.7rem">Reset</button>
+            </label>
+          </div>
           <div class="theme-grid" id="themeGrid"></div>
         </div>
 
@@ -888,6 +912,7 @@
   <script src="./js/content-pack.js" defer></script>
   <script src="./js/live-content.js" defer></script>
   <script src="./js/adaptive.js" defer></script>
+  <script src="./js/multiplayer.js" defer></script>
   <script src="./js/home.js" defer></script>
   <script src="./js/app.js" defer></script>
 </body>

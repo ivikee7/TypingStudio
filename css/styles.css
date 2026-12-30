@@ -127,6 +127,90 @@
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
 }
 
+[data-theme="dracula"] {
+  --bg: #282a36;
+  --surface: #313442;
+  --surface-2: #3b3f51;
+  --border: #4c5167;
+  --text: #f8f8f2;
+  --text-dim: #707793;
+  --muted: #b4bcd0;
+  --accent: #bd93f9;
+  --accent-soft: rgba(189, 147, 249, 0.18);
+  --accent-text: #1c1e26;
+  --correct: #f8f8f2;
+  --danger: #ff5555;
+  --danger-soft: rgba(255, 85, 85, 0.22);
+  --success: #50fa7b;
+  --warning: #f1fa8c;
+  --key-bg: #343746;
+  --key-border: #505670;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="tokyo"] {
+  --bg: #1a1b26;
+  --surface: #222436;
+  --surface-2: #2b2f45;
+  --border: #3b4261;
+  --text: #c0caf5;
+  --text-dim: #565f89;
+  --muted: #9aa5ce;
+  --accent: #7aa2f7;
+  --accent-soft: rgba(122, 162, 247, 0.18);
+  --accent-text: #15161e;
+  --correct: #e0e8ff;
+  --danger: #f7768e;
+  --danger-soft: rgba(247, 118, 142, 0.2);
+  --success: #9ece6a;
+  --warning: #e0af68;
+  --key-bg: #24283b;
+  --key-border: #3b4261;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+}
+
+[data-theme="catppuccin"] {
+  --bg: #1e1e2e;
+  --surface: #252538;
+  --surface-2: #313244;
+  --border: #45475a;
+  --text: #cdd6f4;
+  --text-dim: #6c7086;
+  --muted: #a6adc8;
+  --accent: #f5c2e7;
+  --accent-soft: rgba(245, 194, 231, 0.17);
+  --accent-text: #1e1e2e;
+  --correct: #e6ebff;
+  --danger: #f38ba8;
+  --danger-soft: rgba(243, 139, 168, 0.22);
+  --success: #a6e3a1;
+  --warning: #f9e2af;
+  --key-bg: #2a2b3d;
+  --key-border: #45475a;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="monokai"] {
+  --bg: #272822;
+  --surface: #30312a;
+  --surface-2: #3b3d34;
+  --border: #4e5044;
+  --text: #f8f8f2;
+  --text-dim: #75715e;
+  --muted: #c2bfb2;
+  --accent: #a6e22e;
+  --accent-soft: rgba(166, 226, 46, 0.16);
+  --accent-text: #1b1c17;
+  --correct: #f8f8f2;
+  --danger: #f92672;
+  --danger-soft: rgba(249, 38, 114, 0.22);
+  --success: #a6e22e;
+  --warning: #e6db74;
+  --key-bg: #34352e;
+  --key-border: #525448;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.36);
+}
+
 :root {
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
