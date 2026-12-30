@@ -251,8 +251,9 @@ KP.Home = (function () {
           <div class="daily-quote">"${esc(challenge.text)}"<div class="muted-small" style="text-align:right;margin-top:6px">— ${esc(challenge.author)}</div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn primary" id="dailyTypeBtn">Type This Quote</button>
+            <button class="btn" id="dailyWikiBtn">Fresh Wikipedia Article</button>
             <button class="btn" id="dailySpeakBtn">Listen Aloud</button>
-            <button class="btn" data-go="stats">View Analytics</button>
+            <button class="btn" data-go="stats">Analytics</button>
           </div>
         </div>
 
@@ -280,6 +281,13 @@ KP.Home = (function () {
     $("dailyGoalSelect").onchange = (e) => setDailyGoalMin(Number(e.target.value));
     $("dailyTypeBtn").onclick = () => {
       if (KP.startCustomPassage) KP.startCustomPassage(`Daily Quote · ${challenge.author}`, challenge.text, "Daily");
+    };
+    $("dailyWikiBtn").onclick = async () => {
+      const btn = $("dailyWikiBtn");
+      btn.textContent = "Loading...";
+      const item = await KP.Live.fetchLiveWikiParagraph();
+      btn.textContent = "Fresh Wikipedia Article";
+      if (KP.startCustomPassage) KP.startCustomPassage(item.title, item.text, item.live ? "Live" : "Prose");
     };
     $("dailySpeakBtn").onclick = () => {
       if ("speechSynthesis" in window) {

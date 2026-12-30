@@ -1362,6 +1362,11 @@
       { label: "English: Writing Lab & Style Coach", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("writing"); } },
       { label: "English: Listening Dictation Test", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("dictation"); } },
       { label: "English: Sentence Builder (Scramble)", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("scramble"); } },
+      { label: "Live Wikipedia Article (Fresh Reading)", tag: "live", run: () => launchLiveWiki() },
+      { label: "Live Quote (Random Online)", tag: "live", run: () => launchLiveQuote() },
+      { label: "Procedural: Numbers, Dates & Currency Drill", tag: "drill", run: () => launchProcNumbers() },
+      { label: "Procedural: Hard Bigram Fluency Drill", tag: "drill", run: () => launchProcBigram() },
+      { label: "Procedural: Infinite Code Generator", tag: "drill", run: () => launchProcCode() },
       { label: "Start Adaptive Weak-Key Drill", tag: "drill", run: () => launchWeakDrill() },
       { label: "Open Custom Text & Import", tag: "view", run: () => switchView("custom") },
       { label: "Open Analytics & Heatmap", tag: "view", run: () => switchView("stats") },
@@ -1553,6 +1558,11 @@
       el.progressPace.hidden = next === "off";
       el.paceCaret.hidden = next === "off";
     });
+
+    $("liveWikiBtn").addEventListener("click", launchLiveWiki);
+    $("liveQuoteBtn").addEventListener("click", launchLiveQuote);
+    $("procNumsBtn").addEventListener("click", launchProcNumbers);
+    $("procBigramBtn").addEventListener("click", launchProcBigram);
 
     $("shareChallengeBtn").addEventListener("click", () => {
       if (!state.session) return;
@@ -1959,6 +1969,41 @@
     } else {
       switchView("home");
     }
+  }
+
+  async function launchLiveWiki() {
+    if (!KP.Live) return;
+    showToast("Fetching a fresh Wikipedia article...");
+    const item = await KP.Live.fetchLiveWikiParagraph();
+    KP.startCustomPassage(item.title, item.text, item.live ? "Live" : "Offline Prose");
+  }
+
+  async function launchLiveQuote() {
+    if (!KP.Live) return;
+    showToast("Fetching a fresh quote...");
+    const item = await KP.Live.fetchLiveQuote();
+    KP.startCustomPassage(item.title, item.text, item.live ? "Live" : "Quote");
+  }
+
+  function launchProcNumbers() {
+    if (!KP.Generators) return;
+    KP.startCustomPassage("Numbers, Dates & Currency", KP.Generators.generateNumbersBusinessDrill(18), "Drill");
+  }
+
+  function launchProcBigram() {
+    if (!KP.Generators) return;
+    const d = KP.Generators.generateBigramDrill(null, 24);
+    KP.startCustomPassage(`Bigram Focus: "${d.pair}"`, d.text, "Drill");
+  }
+
+  function launchProcCode() {
+    if (!KP.Generators) return;
+    state.activeCustom = { title: "Procedural Code Drill", text: KP.Generators.generateCodeDrill() };
+    state.activeLesson = null;
+    state.activeWeakDrill = false;
+    state.mode = "code";
+    showArenaForContext();
+    startNewSession();
   }
 
   // Public bridge so English Studio & Home can launch any passage or navigate cleanly

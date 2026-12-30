@@ -16,6 +16,7 @@ KP.English = (function () {
     dictationScores: [],
     speakingScores: [],
     srs: {}, // wordId -> { interval, due, reps, ease }
+    customVocab: [],
     drafts: []
   };
 
@@ -199,11 +200,12 @@ KP.English = (function () {
     const strip = $("engStatsStrip");
     if (!strip) return;
     const gAcc = prog.grammarTotal ? Math.round((prog.grammarCorrect / prog.grammarTotal) * 100) : 0;
-    const dueCount = KP.ENGLISH_DATA.VOCAB_DECK.filter((w) => {
+    const allVocab = getAllVocab();
+    const dueCount = allVocab.filter((w) => {
       const s = prog.srs[w.id];
       return !s || s.due <= Date.now();
     }).length;
-    const mastered = KP.ENGLISH_DATA.VOCAB_DECK.filter((w) => prog.srs[w.id]?.interval >= 3).length;
+    const mastered = allVocab.filter((w) => prog.srs[w.id]?.interval >= 3).length;
     const dictAvg = prog.dictationScores.length
       ? Math.round(prog.dictationScores.reduce((a, b) => a + b, 0) / prog.dictationScores.length)
       : 0;
@@ -215,7 +217,7 @@ KP.English = (function () {
       { label: "English XP", val: prog.xp },
       { label: "Grammar Acc", val: prog.grammarTotal ? `${gAcc}%` : "—" },
       { label: "Vocab Due", val: dueCount },
-      { label: "Mastered", val: `${mastered}/${KP.ENGLISH_DATA.VOCAB_DECK.length}` },
+      { label: "Mastered", val: `${mastered}/${allVocab.length}` },
       { label: "Speaking Avg", val: spkAvg ? `${spkAvg}%` : "—" },
       { label: "Dictation Avg", val: dictAvg ? `${dictAvg}%` : "—" }
     ]
@@ -254,6 +256,7 @@ KP.English = (function () {
     const modeSwitch = `
       <div class="pill-row">
         <button class="filter-pill ${st.grammarMode === "mcq" ? "active" : ""}" data-gmode="mcq">Multiple Choice</button>
+        <button class="filter-pill ${st.grammarMode === "endless" ? "active" : ""}" data-gmode="endless">Endless Generator</button>
         <button class="filter-pill ${st.grammarMode === "fix" ? "active" : ""}" data-gmode="fix">Fix the Sentence</button>
       </div>`;
 
@@ -299,16 +302,17 @@ KP.English = (function () {
       return;
     }
 
-    const list = getFilteredGrammar();
-    const q = list[st.grammarIdx % list.length];
+    const isEndless = st.grammarMode === "endless" && KP.Generators;
+    const list = isEndless ? [] : getFilteredGrammar();
+    const q = isEndless ? KP.Generators.generateGrammarQuestion() : list[st.grammarIdx % list.length];
     panel.innerHTML = `
       <div class="eng-toolbar">
         ${modeSwitch}
-        <div class="pill-row">${topicsHtml}</div>
+        ${isEndless ? `<span class="muted-small">Infinite procedural questions — never repeats!</span>` : `<div class="pill-row">${topicsHtml}</div>`}
       </div>
       <div class="quiz-card">
         <div class="quiz-meta">
-          <span>${esc(q.topic)} · Question ${(st.grammarIdx % list.length) + 1} of ${list.length}</span>
+          <span>${esc(q.topic)}${isEndless ? " · Generated Live" : ` · Question ${(st.grammarIdx % list.length) + 1} of ${list.length}`}</span>
           <span class="level-badge">${esc(q.level)}</span>
         </div>
         <h3 class="quiz-question">${esc(q.q)}</h3>
@@ -352,17 +356,37 @@ KP.English = (function () {
   }
 
   /* -------------------- 2. VOCABULARY & SRS -------------------- */
+  function getAllVocab() {
+    return [...(prog.customVocab || []), ...KP.ENGLISH_DATA.VOCAB_DECK];
+  }
+
   function renderVocab() {
     const panel = $("eng-vocab");
     if (!panel) return;
-    const all = KP.ENGLISH_DATA.VOCAB_DECK;
-    const levels = ["All", "B1", "B2", "C1", "C2"];
+    const all = getAllVocab();
+    const levels = ["All", "B1", "B2", "C1", "C2", "Live"];
     const deck = st.vocabLevel === "All" ? all : all.filter((w) => w.level === st.vocabLevel);
-    const card = deck[st.vocabIdx % deck.length] || all[0];
+    const card = deck[st.vocabIdx % Math.max(1, deck.length)] || all[0];
 
     const filterHtml = levels
       .map((l) => `<button class="filter-pill ${st.vocabLevel === l ? "active" : ""}" data-vlevel="${l}">${l}</button>`)
       .join("");
+
+    const lookupBar = `
+      <div class="card" style="padding:12px 14px;margin-bottom:14px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="text" id="dictSearchInput" class="mini-input" style="flex:1;min-width:180px" placeholder="Look up ANY English word online (e.g., serendipity)..." />
+          <button class="btn primary" id="dictSearchBtn">Lookup &amp; Add</button>
+          <button class="btn" id="addCustomCardBtn">+ Custom Card</button>
+        </div>
+        <div id="dictLookupStatus" class="muted-small" style="margin-top:6px" hidden></div>
+        <div id="customCardForm" style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px" hidden>
+          <input type="text" id="cvWord" class="mini-input" placeholder="Word *" />
+          <input type="text" id="cvMeaning" class="mini-input" placeholder="Meaning *" />
+          <input type="text" id="cvExample" class="mini-input" placeholder="Example sentence" />
+          <button class="btn primary" id="cvSaveBtn">Save to Deck</button>
+        </div>
+      </div>`;
 
     if (st.vocabQuizMode) {
       const others = all.filter((w) => w.id !== card.id).sort(() => Math.random() - 0.5).slice(0, 3);
@@ -410,6 +434,7 @@ KP.English = (function () {
 
     const srsState = prog.srs[card.id] || { interval: 0, reps: 0 };
     panel.innerHTML = `
+      ${lookupBar}
       <div class="eng-toolbar">
         <div class="pill-row">${filterHtml}</div>
         <button class="btn" id="vocabToggleQuiz">Quiz Mode</button>
@@ -496,6 +521,59 @@ KP.English = (function () {
         renderVocab();
       };
     });
+
+    // Live Dictionary Lookup & Custom Card wiring
+    const dBtn = $("dictSearchBtn");
+    if (dBtn) {
+      dBtn.onclick = async () => {
+        const inp = $("dictSearchInput");
+        const status = $("dictLookupStatus");
+        const word = (inp.value || "").trim();
+        if (!word) return;
+        status.hidden = false;
+        status.textContent = `Looking up "${word}"...`;
+        try {
+          const entry = await KP.Live.lookupWord(word);
+          prog.customVocab = prog.customVocab || [];
+          prog.customVocab.unshift(entry);
+          addXP(8);
+          st.vocabLevel = "All";
+          st.vocabIdx = 0;
+          st.vocabFlipped = true;
+          renderVocab();
+        } catch (err) {
+          status.textContent = err.message || "Could not look up word (check connection).";
+        }
+      };
+      $("dictSearchInput").onkeydown = (e) => { if (e.key === "Enter") dBtn.click(); };
+      $("addCustomCardBtn").onclick = () => {
+        const form = $("customCardForm");
+        form.hidden = !form.hidden;
+      };
+      $("cvSaveBtn").onclick = () => {
+        const word = ($("cvWord").value || "").trim();
+        const meaning = ($("cvMeaning").value || "").trim();
+        const ex = ($("cvExample").value || "").trim();
+        if (!word || !meaning) return;
+        prog.customVocab = prog.customVocab || [];
+        prog.customVocab.unshift({
+          id: `custom_${Date.now()}`,
+          word,
+          ipa: "",
+          pos: "custom",
+          level: "Live",
+          meaning,
+          spoken: ex || `Use "${word}" in a sentence today.`,
+          written: ex || `Practice "${word}" in your next draft.`,
+          synonyms: ["—"]
+        });
+        addXP(10);
+        st.vocabLevel = "All";
+        st.vocabIdx = 0;
+        st.vocabFlipped = true;
+        renderVocab();
+      };
+    }
   }
 
   /* -------------------- 3. SPOKEN ENGLISH & PRONUNCIATION -------------------- */
