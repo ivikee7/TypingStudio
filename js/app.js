@@ -1584,6 +1584,14 @@
     });
     $("brandBtn").addEventListener("click", () => switchView("home"));
 
+    document.querySelectorAll("[data-seo-go]").forEach((a) => {
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (KP.navigate) KP.navigate(a.dataset.seoGo);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
     $("helpBtn").addEventListener("click", () => ($("helpModal").hidden = false));
     $("closeHelpBtn").addEventListener("click", () => ($("helpModal").hidden = true));
     $("helpModal").addEventListener("click", (e) => {
