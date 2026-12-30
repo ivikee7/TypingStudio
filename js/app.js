@@ -8,7 +8,7 @@
 
   const state = {
     settings: KP.Storage.getSettings(),
-    view: "home", // home | test | practice | english | race | custom | stats
+    view: "home", // home | test | practice | race | custom | stats
     mode: "time", // time | words | quote | paragraph | code | practice | custom | race
     activeLesson: null,
     activeCustom: null,
@@ -231,7 +231,6 @@
     $("viewHome").classList.toggle("active", viewName === "home");
     $("viewArena").classList.toggle("active", isArena);
     $("viewPractice").classList.toggle("active", viewName === "practice");
-    $("viewEnglish").classList.toggle("active", viewName === "english");
     $("viewCustom").classList.toggle("active", viewName === "custom");
     $("viewStats").classList.toggle("active", viewName === "stats");
 
@@ -239,8 +238,6 @@
       if (window.KP && KP.Home) KP.Home.render();
     } else if (viewName === "practice") {
       renderPracticeView();
-    } else if (viewName === "english") {
-      if (window.KP && KP.English) KP.English.init();
     } else if (viewName === "custom") {
       renderCustomLibrary();
     } else if (viewName === "stats") {
@@ -266,7 +263,6 @@
     document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
     $("viewHome").classList.remove("active");
     $("viewPractice").classList.remove("active");
-    $("viewEnglish").classList.remove("active");
     $("viewCustom").classList.remove("active");
     $("viewStats").classList.remove("active");
     $("viewArena").classList.add("active");
@@ -1002,7 +998,7 @@
         else if (tip.action === "weak") launchWeakDrill();
         else if (tip.action === "pace") { updateSetting({ paceMode: "pb" }); startNewSession(false); }
         else if (tip.action === "60s") { state.mode = "time"; updateSetting({ timeDuration: 60 }); startNewSession(false); }
-        else if (tip.action === "english") switchView("english");
+        else if (tip.action === "code") { KP.navigate("code"); }
       };
     } else {
       el.resCoachCallout.hidden = true;
@@ -1355,13 +1351,6 @@
       { label: "Live Test — Code (Python)", tag: "mode", run: () => { state.mode = "code"; updateSetting({ codeLang: "python" }); switchView("test"); } },
       { label: "Open Bot Race", tag: "view", run: () => switchView("race") },
       { label: "Open Practice Studio", tag: "view", run: () => switchView("practice") },
-      { label: "English: Grammar Lab & Error Fix", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("grammar"); } },
-      { label: "English: Vocabulary & SRS Flashcards", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("vocab"); } },
-      { label: "English: Speaking & Pronunciation Coach", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("speaking"); } },
-      { label: "English: Idioms & Phrasal Verbs", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("expressions"); } },
-      { label: "English: Writing Lab & Style Coach", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("writing"); } },
-      { label: "English: Listening Dictation Test", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("dictation"); } },
-      { label: "English: Sentence Builder (Scramble)", tag: "english", run: () => { switchView("english"); KP.English?.switchSubtab("scramble"); } },
       { label: "Live Wikipedia Article (Fresh Reading)", tag: "live", run: () => launchLiveWiki() },
       { label: "Live Quote (Random Online)", tag: "live", run: () => launchLiveQuote() },
       { label: "Procedural: Numbers, Dates & Currency Drill", tag: "drill", run: () => launchProcNumbers() },
@@ -1588,7 +1577,6 @@
 
     el.ctxExitBtn.addEventListener("click", () => {
       if (state.activeLesson || state.activeWeakDrill) switchView("practice");
-      else if (state.activeCustom && state.activeCustom.returnTo === "english") switchView("english");
       else if (state.activeCustom) switchView("custom");
       else switchView("test");
     });
@@ -2006,10 +1994,10 @@
     startNewSession();
   }
 
-  // Public bridge so English Studio & Home can launch any passage or navigate cleanly
+  // Public bridge so Home & generators can launch any passage or navigate cleanly
   window.KP = window.KP || {};
   KP.startCustomPassage = function (title, text, badge) {
-    state.activeCustom = { title: `${badge ? badge + " · " : ""}${title}`, text, returnTo: badge === "English" ? "english" : undefined };
+    state.activeCustom = { title: `${badge ? badge + " · " : ""}${title}`, text };
     state.activeLesson = null;
     state.activeWeakDrill = false;
     state.mode = "custom";

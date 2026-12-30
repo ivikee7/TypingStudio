@@ -1,4 +1,4 @@
-/* KeyPulse — Home Hub, Daily Goal Ring, Unified XP/Levels, Achievements & Smart Coaching */
+/* KeyPulse — Home Hub, Daily Goal Ring, XP/Levels, Typing Achievements & Smart Coaching */
 window.KP = window.KP || {};
 
 KP.Home = (function () {
@@ -14,7 +14,7 @@ KP.Home = (function () {
     "Steady Hands",
     "Focused Typist",
     "Rhythm Builder",
-    "Fluent Writer",
+    "Fluent Fingers",
     "Speed Specialist",
     "Keystroke Pro",
     "Grandmaster",
@@ -31,41 +31,32 @@ KP.Home = (function () {
     render();
   }
 
-  function getEnglishXP() {
-    try {
-      const d = JSON.parse(localStorage.getItem("kp_english_v1") || "{}");
-      return {
-        xp: d.xp || 0,
-        grammarCorrect: d.grammarCorrect || 0,
-        drafts: (d.drafts || []).length
-      };
-    } catch {
-      return { xp: 0, grammarCorrect: 0, drafts: 0 };
-    }
-  }
-
-  function getUnifiedLevel() {
+  function getLevelInfo() {
     const history = KP.Storage.getHistory();
-    const eng = getEnglishXP();
-    const typingXP = history.reduce((acc, h) => acc + Math.max(8, Math.round((h.elapsed || 0) * 0.6 + (h.wpm || 0) * 0.25)), 0);
-    const totalXP = typingXP + eng.xp;
+    const lessonProg = KP.Storage.getLessonProgress();
+    const starsTotal = Object.values(lessonProg).reduce((a, l) => a + (l.stars || 0), 0);
+    const typingXP = history.reduce(
+      (acc, h) => acc + Math.max(8, Math.round((h.elapsed || 0) * 0.6 + (h.wpm || 0) * 0.25)),
+      0
+    );
+    const totalXP = typingXP + starsTotal * 20;
     const xpPerLevel = 250;
     const level = Math.floor(totalXP / xpPerLevel) + 1;
     const intoLevel = totalXP % xpPerLevel;
     const title = LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, level - 1)];
-    return { totalXP, typingXP, engXP: eng.xp, level, title, intoLevel, xpPerLevel, eng };
+    return { totalXP, level, title, intoLevel, xpPerLevel };
   }
 
-  function getBadges(summary, lv, lessonsDone) {
+  function getBadges(summary, lv, lessonsDone, bestAcc) {
     return [
       { id: "first", mark: "1", name: "First Run", sub: "Finish 1 test", ok: summary.totalRuns >= 1 },
       { id: "ten", mark: "10", name: "Consistent", sub: "Finish 10 runs", ok: summary.totalRuns >= 10 },
       { id: "wpm50", mark: "50", name: "50 WPM Club", sub: "Hit 50+ WPM", ok: summary.bestWpm >= 50 },
-      { id: "wpm80", mark: "80", name: "Speed Demon", sub: "Hit 80+ WPM", ok: summary.bestWpm >= 80 },
+      { id: "wpm80", mark: "80", name: "80 WPM Pro", sub: "Hit 80+ WPM", ok: summary.bestWpm >= 80 },
+      { id: "wpm100", mark: "100", name: "100 WPM Elite", sub: "Hit 100+ WPM", ok: summary.bestWpm >= 100 },
+      { id: "acc98", mark: "98%", name: "Precision Sniper", sub: "98%+ accuracy", ok: bestAcc >= 98 },
       { id: "streak3", mark: "3d", name: "3-Day Streak", sub: "Practice 3 days", ok: summary.streak >= 3 },
-      { id: "lessons", mark: "★", name: "Student", sub: "3+ lessons done", ok: lessonsDone >= 3 },
-      { id: "grammar", mark: "G", name: "Grammar Ace", sub: "5+ right answers", ok: lv.eng.grammarCorrect >= 5 },
-      { id: "writer", mark: "W", name: "Author", sub: "Save 1 draft", ok: lv.eng.drafts >= 1 },
+      { id: "lessons", mark: "★", name: "Lesson Scholar", sub: "3+ lessons done", ok: lessonsDone >= 3 },
       { id: "xp500", mark: "XP", name: "Rising Star", sub: "Reach 500 XP", ok: lv.totalXP >= 500 }
     ];
   }
@@ -80,21 +71,21 @@ KP.Home = (function () {
     if (!record) return null;
     if (record.suddenDeathFailed) {
       return {
-        text: "Sudden Death stopped on your first typo. Focus on smooth, deliberate finger placement over raw speed.",
+        text: "Sudden Death ended on your first typo. Slow down slightly and focus on deliberate finger returns.",
         actionLabel: "Retry Cleanly",
         action: "retry"
       };
     }
     if (record.accuracy < 92) {
       return {
-        text: `Accuracy was ${record.accuracy}%. Ease off speed by ~10% and target 96%+ — clean muscle memory unlocks faster WPM automatically.`,
+        text: `Accuracy was ${record.accuracy}%. Ease off speed by ~10% and aim for 96%+ — clean muscle memory drives faster net WPM.`,
         actionLabel: "Practice Weak Keys",
         action: "weak"
       };
     }
     if (record.consistency < 75) {
       return {
-        text: `Your speed fluctuated (${record.consistency}% consistency). Try enabling the Pace Ghost caret to keep a steady, even rhythm.`,
+        text: `Your pace fluctuated (${record.consistency}% consistency). Turn on the Pace Ghost caret to smooth out bursts and pauses.`,
         actionLabel: "Enable Pace Caret",
         action: "pace"
       };
@@ -102,22 +93,22 @@ KP.Home = (function () {
     const missedCount = Object.keys(runKeyStats || {}).filter((k) => runKeyStats[k].misses > 0).length;
     if (record.isPB) {
       return {
-        text: `Personal Best! ${record.wpm} WPM at ${record.accuracy}% accuracy. Keep the momentum going with a 60s benchmark or Hard difficulty.`,
+        text: `Personal Best! ${record.wpm} WPM at ${record.accuracy}% accuracy. Ready to test your stamina on a 60-second run?`,
         actionLabel: "Try 60s Test",
         action: "60s"
       };
     }
     if (missedCount >= 2) {
       return {
-        text: `Strong rhythm! Drilling the ${missedCount} keys you missed in this run will push your net WPM even higher.`,
+        text: `Solid rhythm! Drilling the ${missedCount} keys you missed in this run will raise your net WPM even further.`,
         actionLabel: "Drill Missed Keys",
         action: "weak"
       };
     }
     return {
-      text: `Crisp, balanced run (${record.wpm} WPM · ${record.accuracy}% acc). Try English Fluency or Code mode next to diversify your skills!`,
-      actionLabel: "Open English Studio",
-      action: "english"
+      text: `Crisp run (${record.wpm} WPM · ${record.accuracy}% acc). Try Developer Code mode or Dates & Currency drills next!`,
+      actionLabel: "Try Code Mode",
+      action: "code"
     };
   }
 
@@ -125,7 +116,9 @@ KP.Home = (function () {
     const root = $("viewHome");
     if (!root) return;
 
+    const history = KP.Storage.getHistory();
     const summary = KP.Storage.getSummaryStats();
+    const bestAcc = history.length ? Math.max(...history.map((h) => h.accuracy || 0)) : 0;
     const daily = KP.Storage.getDailyActivity();
     const todayKey = KP.Storage.getTodayKey();
     const todaySec = daily[todayKey]?.seconds || 0;
@@ -137,9 +130,9 @@ KP.Home = (function () {
     const lessonProg = KP.Storage.getLessonProgress();
     const lessonsDone = Object.values(lessonProg).filter((l) => l.stars >= 1).length;
     const weak = KP.Storage.getWeakKeys(4);
-    const lv = getUnifiedLevel();
+    const lv = getLevelInfo();
     const xpPct = Math.round((lv.intoLevel / lv.xpPerLevel) * 100);
-    const badges = getBadges(summary, lv, lessonsDone);
+    const badges = getBadges(summary, lv, lessonsDone, bestAcc);
     const unlockedCount = badges.filter((b) => b.ok).length;
     const challenge = getDailyChallenge();
 
@@ -147,8 +140,8 @@ KP.Home = (function () {
       summary.totalRuns === 0
         ? "Welcome to KeyPulse"
         : summary.streak >= 3
-          ? `${summary.streak}-day streak — keep it rolling`
-          : "Ready to sharpen your speed & fluency?";
+          ? `${summary.streak}-day streak — keep the momentum`
+          : "Ready to sharpen your typing speed?";
 
     root.innerHTML = `
       <div class="home-hero">
@@ -160,12 +153,12 @@ KP.Home = (function () {
           </div>
           <h1 class="hero-title">${esc(greeting)}</h1>
           <p class="hero-desc">
-            Master touch typing, live WPM speed tests, spoken English pronunciation, grammar, vocabulary, and writing — all in one fast, distraction-free workspace.
+            A fast, distraction-free typing studio with live WPM tests, guided touch-typing lessons, adaptive weak-key drills, bot races, code syntax, live Wikipedia articles, and keystroke replay.
           </p>
           <div class="hero-cta-row">
             <button class="btn primary" data-go="test">Start 30s Speed Test</button>
-            <button class="btn" data-go="${weak.length ? "weak" : "practice"}">${weak.length ? "Drill Weak Keys" : "Touch Typing Lessons"}</button>
-            <button class="btn" data-go="english">English Studio</button>
+            <button class="btn" data-go="${weak.length ? "weak" : "practice"}">${weak.length ? "Drill Weak Keys" : "Touch Typing Course"}</button>
+            <button class="btn" data-go="code">Code Mode</button>
           </div>
         </div>
 
@@ -213,14 +206,14 @@ KP.Home = (function () {
         <button class="quick-card" data-go="practice">
           <div class="qc-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
           <div class="qc-title">Touch Typing Course</div>
-          <div class="qc-desc">17 guided lessons from Home Row to symbols with finger colors, stars, and adaptive weak-key drills.</div>
+          <div class="qc-desc">17 structured lessons from Home Row to symbols with finger color-coding and 3-star mastery.</div>
           <div class="qc-foot"><span>${lessonsDone}/${KP.DATA.LESSONS.length} started</span><span>Open →</span></div>
         </button>
-        <button class="quick-card" data-go="english">
-          <div class="qc-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-          <div class="qc-title">English Fluency Studio</div>
-          <div class="qc-desc">Grammar quizzes, SRS vocabulary, spoken pronunciation scoring, idioms, writing coach, dictation &amp; more.</div>
-          <div class="qc-foot"><span>${lv.engXP} English XP</span><span>Practice →</span></div>
+        <button class="quick-card" data-go="weak">
+          <div class="qc-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+          <div class="qc-title">Weak-Key Trainer</div>
+          <div class="qc-desc">Adaptive drills generated automatically from your slowest and most frequently missed keys.</div>
+          <div class="qc-foot"><span>${weak.length ? `Targets: ${weak.map((w) => w.char.toUpperCase()).join(", ")}` : "Adaptive"}</span><span>Drill →</span></div>
         </button>
         <button class="quick-card" data-go="race">
           <div class="qc-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></div>
@@ -237,7 +230,7 @@ KP.Home = (function () {
         <button class="quick-card" data-go="custom">
           <div class="qc-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
           <div class="qc-title">Custom Text &amp; Import</div>
-          <div class="qc-desc">Paste notes, articles, or upload local .txt / .md files to practice privately in your browser.</div>
+          <div class="qc-desc">Paste notes, articles, or upload local .txt / .md / code files privately inside your browser.</div>
           <div class="qc-foot"><span>${KP.Storage.getCustomTexts().length} saved</span><span>Open →</span></div>
         </button>
       </div>
@@ -252,8 +245,7 @@ KP.Home = (function () {
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn primary" id="dailyTypeBtn">Type This Quote</button>
             <button class="btn" id="dailyWikiBtn">Fresh Wikipedia Article</button>
-            <button class="btn" id="dailySpeakBtn">Listen Aloud</button>
-            <button class="btn" data-go="stats">Analytics</button>
+            <button class="btn" data-go="stats">View Analytics</button>
           </div>
         </div>
 
@@ -289,12 +281,6 @@ KP.Home = (function () {
       btn.textContent = "Fresh Wikipedia Article";
       if (KP.startCustomPassage) KP.startCustomPassage(item.title, item.text, item.live ? "Live" : "Prose");
     };
-    $("dailySpeakBtn").onclick = () => {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(challenge.text));
-      }
-    };
 
     root.querySelectorAll("[data-go]").forEach((btn) => {
       btn.onclick = () => {
@@ -306,7 +292,7 @@ KP.Home = (function () {
 
   return {
     render,
-    getUnifiedLevel,
+    getLevelInfo,
     getCoachingTip
   };
 })();
