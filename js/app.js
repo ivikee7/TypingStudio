@@ -908,16 +908,24 @@
     const typed = state.session.typed;
     const typedLen = typed.length;
 
-    // For complex scripts, paint a base+matra syllable white ONLY when ALL its marks are typed!
+    // For complex scripts, group virama/halant conjuncts (e.g., त + ् + य = त्य) cleanly
+    // so a syllable NEVER falsely turns bright white before ALL its keys are typed!
     const isComplexScript = /[\u0900-\u0DFF\u0E00-\u0E7F\u0600-\u06FF]/.test(text.slice(0, 120));
     if (isComplexScript) {
       let i = 0;
       while (i < text.length) {
         let j = i + 1;
-        while (j < text.length && COMBINING_RE.test(text[j])) j++;
-        // Cluster is [i, j). Check if fully typed or partially typed
+        while (j < text.length) {
+          if (COMBINING_RE.test(text[j])) {
+            j++;
+          } else if (text[j - 1] === "\u094d" || text[j - 1] === "\u09cd" || text[j - 1] === "\u0a4d" || text[j - 1] === "\u0acd" || text[j - 1] === "\u0bcd" || text[j - 1] === "\u0c4d") {
+            // Virama/halant binds the following consonant into the same visual conjunct!
+            j++;
+          } else {
+            break;
+          }
+        }
         if (typedLen > i && typedLen < j) {
-          // Partially typed syllable — check if any typed char in cluster was wrong
           let anyErr = false;
           for (let k = i; k < typedLen; k++) {
             if (typed[k] !== text[k]) anyErr = true;
@@ -929,7 +937,6 @@
             sp.classList.add(anyErr ? "incorrect" : "is-next");
           }
         } else if (typedLen >= j && j - i > 1) {
-          // Fully typed multi-char syllable: restore exact correct/incorrect color
           let anyErr = false;
           for (let k = i; k < j; k++) {
             if (typed[k] !== text[k]) anyErr = true;
@@ -945,21 +952,57 @@
       }
     }
 
-    // Update truthful live typed echo for current word on complex scripts
+    // Hide duplicate top strip during complex scripts — the unified inline bar inside the stage keeps eyes locked in one spot!
     if (el.liveTypedEcho) {
       if (!isComplexScript) {
         el.liveTypedEcho.hidden = true;
+        if (el.nextKeyStrip) el.nextKeyStrip.hidden = !state.settings.showHandGuide;
       } else {
         el.liveTypedEcho.hidden = false;
-        // Slice current word typed characters since the last space/newline
+        if (el.nextKeyStrip) el.nextKeyStrip.hidden = true;
         let wordStart = typedLen;
         while (wordStart > 0 && text[wordStart - 1] !== " " && text[wordStart - 1] !== "\n") wordStart--;
+        let wordEnd = typedLen;
+        while (wordEnd < text.length && text[wordEnd] !== " " && text[wordEnd] !== "\n") wordEnd++;
+        const word = text.slice(wordStart, wordEnd);
         const typedSlice = typed.slice(wordStart, typedLen);
         const targetSlice = text.slice(wordStart, typedLen);
         const hasErr = typedSlice !== targetSlice;
-        el.liveTypedEcho.innerHTML = typedSlice
-          ? `<span>You typed:</span><strong class="${hasErr ? "has-err" : ""}">${esc(typedSlice)}</strong>`
-          : `<span>You typed:</span><strong style="color:var(--text-dim);font-size:0.88rem">(waiting for first key...)</strong>`;
+
+        const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang);
+        const charMap =
+          window.KP && KP.KBLayouts
+            ? KP.KBLayouts.buildCharMap(KP.KBLayouts.getRowsForLanguage(layoutCode))
+            : KP.DATA.CHAR_TO_KEY_INFO;
+        const cleanPhys = (c) =>
+          c ? c.replace(/^Key/, "").replace(/^Digit/, "").replace("BracketLeft", "[").replace("BracketRight", "]").replace("Semicolon", ";").replace("Quote", "'").replace("Comma", ",").replace("Period", ".").replace("Slash", "/").replace("Minus", "-").replace("Equal", "=").replace("Backslash", "\\") : "";
+
+        const chNow = text[typedLen];
+        let stepsHtml = "";
+        if (chNow === " ") {
+          stepsHtml = `<span class="ks-pill ks-now">Space <b class="ks-key">␣</b></span>`;
+        } else if (word) {
+          stepsHtml = Array.from(word)
+            .map((c, offset) => {
+              const absIdx = wordStart + offset;
+              const m = window.KP && KP.KBLayouts ? KP.KBLayouts.getMarkName(c) : "";
+              const ci = charMap[c] || KP.DATA.CHAR_TO_KEY_INFO[c];
+              const pk = cleanPhys(ci?.code);
+              const cls = absIdx < typedLen ? "ks-done" : absIdx === typedLen ? "ks-now" : "ks-todo";
+              const label = m ? `${c} <small>${m}</small>` : esc(c);
+              const keyTag = absIdx === typedLen && pk ? ` <b class="ks-key">${ci?.shift ? "⇧" : ""}${esc(pk)}</b>` : "";
+              return `<span class="ks-pill ${cls}">${label}${keyTag}</span>`;
+            })
+            .join('<span class="ks-arrow">›</span>');
+        }
+
+        el.liveTypedEcho.innerHTML = `
+          <div class="lte-steps">${stepsHtml}</div>
+          <div class="lte-typed">
+            <span>Typed:</span>
+            <strong class="${hasErr ? "has-err" : ""}">${esc(typedSlice || "—")}</strong>
+          </div>
+        `;
       }
     }
   }
