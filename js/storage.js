@@ -6,6 +6,7 @@ KP.Storage = (function () {
     settings: "kp_settings_v1",
     history: "kp_history_v1",
     keyStats: "kp_keystats_v1",
+    keyStatsByLang: "kp_keystats_lang_v1",
     lessons: "kp_lessons_v1",
     customTexts: "kp_custom_v1",
     personalBests: "kp_pb_v1",
@@ -93,22 +94,35 @@ KP.Storage = (function () {
     writeJSON(KEYS.history, arr.slice(0, limit));
   }
 
-  function getKeyStats() {
-    return readJSON(KEYS.keyStats, {});
+  function getKeyStats(langCode = null) {
+    if (!langCode || langCode === "all") return readJSON(KEYS.keyStats, {});
+    const byLang = readJSON(KEYS.keyStatsByLang, {});
+    if (byLang[langCode]) return byLang[langCode];
+    // Existing pre-multilang keyStats belong to English
+    return langCode === "en" ? readJSON(KEYS.keyStats, {}) : {};
   }
 
-  function mergeKeyStats(runKeyStats) {
-    const total = getKeyStats();
-    Object.keys(runKeyStats || {}).forEach((ch) => {
-      const k = ch.toLowerCase();
-      if (!total[k]) total[k] = { hits: 0, misses: 0, totalMs: 0, countMs: 0 };
-      const src = runKeyStats[ch];
-      total[k].hits += src.hits || 0;
-      total[k].misses += src.misses || 0;
-      total[k].totalMs += src.totalMs || 0;
-      total[k].countMs += src.countMs || 0;
-    });
+  function mergeKeyStats(runKeyStats, langCode = "en") {
+    const mergeInto = (target) => {
+      Object.keys(runKeyStats || {}).forEach((ch) => {
+        const k = ch.toLowerCase();
+        if (!target[k]) target[k] = { hits: 0, misses: 0, totalMs: 0, countMs: 0 };
+        const src = runKeyStats[ch];
+        target[k].hits += src.hits || 0;
+        target[k].misses += src.misses || 0;
+        target[k].totalMs += src.totalMs || 0;
+        target[k].countMs += src.countMs || 0;
+      });
+    };
+
+    const total = readJSON(KEYS.keyStats, {});
+    mergeInto(total);
     writeJSON(KEYS.keyStats, total);
+
+    const byLang = readJSON(KEYS.keyStatsByLang, {});
+    if (!byLang[langCode]) byLang[langCode] = {};
+    mergeInto(byLang[langCode]);
+    writeJSON(KEYS.keyStatsByLang, byLang);
     return total;
   }
 
@@ -126,11 +140,13 @@ KP.Storage = (function () {
 
   function recordResult(entry, runKeyStats, replayEvents) {
     const history = getHistory();
+    const langCode = entry.lang || (window.KP && KP.Languages ? KP.Languages.getActiveCode() : "en");
     const record = Object.assign(
       {
         id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         timestamp: Date.now(),
-        dateKey: getTodayKey()
+        dateKey: getTodayKey(),
+        lang: langCode
       },
       entry
     );
@@ -161,7 +177,7 @@ KP.Storage = (function () {
     history.unshift(record);
     saveHistory(history);
 
-    mergeKeyStats(runKeyStats);
+    mergeKeyStats(runKeyStats, langCode);
 
     // Update daily activity
     const daily = readJSON(KEYS.daily, {});
@@ -291,8 +307,11 @@ KP.Storage = (function () {
     return items.slice(0, limit);
   }
 
-  function getSummaryStats() {
-    const history = getHistory();
+  function getSummaryStats(langFilter = "all") {
+    const all = getHistory();
+    const history = langFilter && langFilter !== "all"
+      ? all.filter((h) => (h.lang || "en") === langFilter)
+      : all;
     if (history.length === 0) {
       return {
         totalRuns: 0,

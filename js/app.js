@@ -1467,11 +1467,13 @@
       buckets: s.buckets
     });
 
+    const activeLangCode = window.KP && KP.Languages ? KP.Languages.getActiveCode() : "en";
     const entry = Object.assign(
       {
         mode: s.mode,
         subMode: s.subMode,
         duration: s.duration,
+        lang: s.lang || activeLangCode,
         lessonId: s.lessonId,
         targetWpm: s.targetWpm,
         targetAcc: s.targetAcc,
@@ -1826,8 +1828,21 @@
   }
 
   /* -------------------- Analytics Dashboard -------------------- */
+  function getAnalyticsLangFilter() {
+    const sel = $("statsLangFilter");
+    const active = window.KP && KP.Languages ? KP.Languages.getActiveCode() : "en";
+    return sel && sel.value === "all" ? "all" : active;
+  }
+
   function renderAnalyticsView() {
-    const summary = KP.Storage.getSummaryStats();
+    const activeLang = window.KP && KP.Languages ? KP.Languages.getActive() : { code: "en", name: "English", native: "English" };
+    const langFilter = getAnalyticsLangFilter();
+    const sel = $("statsLangFilter");
+    if (sel) {
+      sel.options[0].textContent = `${activeLang.native} (${activeLang.code.toUpperCase()})`;
+    }
+
+    const summary = KP.Storage.getSummaryStats(langFilter);
     const hours = Math.floor(summary.totalSeconds / 3600);
     const mins = Math.floor((summary.totalSeconds % 3600) / 60);
     const timeFormatted = hours > 0 ? `${hours}h ${mins}m` : `${mins}m ${summary.totalSeconds % 60}s`;
@@ -1844,10 +1859,21 @@
       .map((k) => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div></div>`)
       .join("");
 
-    const history = KP.Storage.getHistory();
+    const allHist = KP.Storage.getHistory();
+    const history = langFilter === "all" ? allHist : allHist.filter((h) => (h.lang || "en") === langFilter);
+    const effectiveLayout = getEffectiveLayoutCode(activeLang.code);
+    const layoutName = window.KP && KP.KBLayouts ? KP.KBLayouts.getLayout(effectiveLayout).name : "US QWERTY";
+
+    const hmTitle = $("heatmapTitle");
+    if (hmTitle) hmTitle.textContent = `Keyboard Accuracy Heatmap · ${layoutName}`;
+
     KP.Charts.renderHistoryTrendChart(el.trendChart, history);
     KP.Charts.renderActivityHeatmap(el.activityHeatmap, KP.Storage.getDailyActivity());
-    KP.Keyboard.render(el.analyticsKeyboard, { heatmap: true, keyStats: KP.Storage.getKeyStats() });
+    KP.Keyboard.render(el.analyticsKeyboard, {
+      heatmap: true,
+      keyStats: KP.Storage.getKeyStats(langFilter),
+      langCode: effectiveLayout
+    });
 
     // Global speed percentile & PB by mode grid
     const pBadge = $("percentileBadge");
@@ -1868,7 +1894,14 @@
         ? `Your personal best of ${b} WPM places you roughly in the ${pctLabel} of global typists (average is ~40 WPM).`
         : "Complete a typing test to unlock your global speed percentile estimate.";
 
-      const pbs = KP.Storage.getPersonalBests();
+      // Compute PBs directly from the language-filtered history so switching EN -> HI -> BN updates every single tile!
+      const pbs = {};
+      history.forEach((h) => {
+        const key = KP.Storage.getPBKey(h);
+        if (!pbs[key] || (h.wpm || 0) > pbs[key].wpm) {
+          pbs[key] = { wpm: h.wpm || 0, accuracy: h.accuracy || 0 };
+        }
+      });
       const slots = [
         ["time_15s", "15s"], ["time_30s", "30s"], ["time_1m", "1m"], ["time_2m", "2m"],
         ["time_5m", "5m"], ["time_10m", "10m"], ["words_25", "25 words"], ["words_50", "50 words"],
@@ -1887,7 +1920,7 @@
   }
 
   function renderKeyStatsTable() {
-    const stats = KP.Storage.getKeyStats();
+    const stats = KP.Storage.getKeyStats(getAnalyticsLangFilter());
     const sortBy = el.keySortSelect.value;
     const rows = Object.keys(stats)
       .filter((k) => k.length === 1 && k !== " " && k !== "\n")
@@ -1925,9 +1958,11 @@
 
   function renderHistoryTable() {
     const q = (el.historySearch.value || "").trim().toLowerCase();
+    const langFilter = getAnalyticsLangFilter();
     const list = KP.Storage.getHistory().filter((h) => {
+      if (langFilter !== "all" && (h.lang || "en") !== langFilter) return false;
       if (!q) return true;
-      return `${h.mode} ${h.subMode || ""}`.toLowerCase().includes(q);
+      return `${h.mode} ${h.subMode || ""} ${h.lang || "en"}`.toLowerCase().includes(q);
     });
 
     el.historyBody.innerHTML = list.length
@@ -1937,7 +1972,7 @@
             (h) => `
           <tr>
             <td>${new Date(h.timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</td>
-            <td>${esc(h.mode)} ${esc(h.subMode || "")} ${h.isPB ? '<span class="pb-badge">PB</span>' : ""}</td>
+            <td><span class="lang-tag" style="margin-right:4px">${esc((h.lang || "en").toUpperCase())}</span>${esc(h.mode)} ${esc(h.subMode || "")} ${h.isPB ? '<span class="pb-badge">PB</span>' : ""}</td>
             <td><strong>${h.wpm}</strong></td>
             <td>${h.rawWpm}</td>
             <td>${h.accuracy}%</td>
@@ -2183,18 +2218,29 @@
       setTimeout(() => langSearch.focus(), 20);
     });
     $("closeLangBtn").addEventListener("click", () => (langModal.hidden = true));
+    function refreshCurrentViewForLanguage(active) {
+      $("langBtnLabel").textContent = active.code.toUpperCase();
+      KP.Keyboard.render(el.virtualKeyboard, {
+        fingerColors: state.settings.fingerColors,
+        heatmap: false,
+        langCode: getEffectiveLayoutCode(active.code)
+      });
+      if (state.view === "test") startNewSession(false);
+      else if (state.view === "stats") renderAnalyticsView();
+      else if (state.view === "home") KP.Home?.render();
+      else if (state.view === "practice") renderPracticeView();
+      else if (state.view === "exams") KP.Exams?.renderView($("viewExams"), { onStart: (preset) => startExamSession(preset) });
+    }
+
     langModal.addEventListener("click", (e) => {
       if (e.target === langModal) langModal.hidden = true;
       const pick = e.target.closest("[data-lang-pick]");
       if (pick && KP.Languages) {
         KP.Languages.setActiveCode(pick.dataset.langPick);
         const active = KP.Languages.getActive();
-        $("langBtnLabel").textContent = active.code.toUpperCase();
         langModal.hidden = true;
+        refreshCurrentViewForLanguage(active);
         showToast(`Language switched to ${active.native} (${active.name})`);
-        KP.Keyboard.render(el.virtualKeyboard, { fingerColors: state.settings.fingerColors, heatmap: false, langCode: getEffectiveLayoutCode(active.code) });
-        if (state.view === "test") startNewSession(false);
-        else if (state.view === "exams") KP.Exams?.renderView($("viewExams"), { onStart: (preset) => startExamSession(preset) });
       }
     });
     langSearch.addEventListener("input", renderLangGrid);
@@ -2674,6 +2720,7 @@
     });
 
     // Analytics events
+    $("statsLangFilter").addEventListener("change", renderAnalyticsView);
     el.keySortSelect.addEventListener("change", renderKeyStatsTable);
     el.historySearch.addEventListener("input", renderHistoryTable);
     el.historyBody.addEventListener("click", (e) => {
@@ -2726,11 +2773,15 @@
       $("langBtnLabel").textContent = active.code.toUpperCase();
       applySettings();
       if (state.view === "test") startNewSession(false);
+      else if (state.view === "stats") renderAnalyticsView();
+      else if (state.view === "home") KP.Home?.render();
+      else if (state.view === "practice") renderPracticeView();
       else if (state.view === "exams") KP.Exams?.renderView($("viewExams"), { onStart: (preset) => startExamSession(preset) });
       showToast(`Language: ${active.native} (${active.name})`);
     });
     $("setKeyboardLayout").addEventListener("change", (e) => {
       updateSetting({ keyboardLayout: e.target.value });
+      if (state.view === "stats") renderAnalyticsView();
       const label = e.target.value === "auto" ? "Auto (Match Language)" : (KP.KBLayouts?.getLayout(e.target.value)?.name || e.target.value);
       showToast(`Keyboard layout: ${label}`);
     });

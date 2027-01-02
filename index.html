@@ -604,6 +604,10 @@
             <p class="section-sub">All stats are stored locally in your browser with full JSON/CSV backup.</p>
           </div>
           <div class="header-actions">
+            <select id="statsLangFilter" class="mini-select" aria-label="Filter analytics by language">
+              <option value="active">Current Language</option>
+              <option value="all">All Languages</option>
+            </select>
             <button class="btn" id="exportCsvBtn">Export CSV</button>
             <button class="btn" id="exportJsonBtn">Backup JSON</button>
             <label class="btn" for="importJsonInput">Import JSON</label>
@@ -635,7 +639,7 @@
 
         <div class="card">
           <div class="card-head">
-            <h3>Keyboard Accuracy Heatmap</h3>
+            <h3 id="heatmapTitle">Keyboard Accuracy Heatmap</h3>
             <span class="muted-small">Hover any key for exact accuracy &amp; latency</span>
           </div>
           <div class="table-scroll">
