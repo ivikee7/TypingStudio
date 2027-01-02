@@ -252,7 +252,7 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 
 .app-shell {
-  max-width: 1080px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: max(12px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
   min-height: 100vh;
@@ -364,31 +364,33 @@ body.zen-mode .vk-section {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
   padding: 2px 0 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .topbar-left, .topbar-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   background: none;
   border: none;
-  padding: 4px 6px 4px 0;
+  padding: 4px 4px 4px 0;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: var(--accent-soft);
   color: var(--accent);
   border: 1px solid var(--accent);
@@ -397,7 +399,7 @@ body.zen-mode .vk-section {
 }
 
 .brand-name {
-  font-size: 1.2rem;
+  font-size: 1.12rem;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -405,21 +407,22 @@ body.zen-mode .vk-section {
 .nav-tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 11px;
-  padding: 4px;
+  padding: 3px;
 }
 
 .nav-tab {
   background: transparent;
   border: none;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.83rem;
   font-weight: 600;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 8px;
+  white-space: nowrap;
   transition: all 0.16s ease;
 }
 
@@ -429,14 +432,15 @@ body.zen-mode .vk-section {
 .streak-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
+  gap: 5px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .streak-dot {
@@ -449,13 +453,14 @@ body.zen-mode .vk-section {
 .icon-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--muted);
-  padding: 7px 10px;
+  padding: 6px 9px;
   border-radius: 10px;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -734,7 +739,8 @@ body.hide-live-wpm .hud-metrics { opacity: 0.15; }
 body.is-typing.focus-enabled .next-key-strip { opacity: 0.92; }
 
 /* Hide confusing HarfBuzz mid-conjunct caret jump on complex Indic scripts; inline focus bar leads eyes cleanly */
-.typing-stage.is-non-latin .caret {
+.typing-stage.is-non-latin .caret,
+.typing-stage.is-non-latin .pace-caret {
   opacity: 0 !important;
 }
 
@@ -2010,6 +2016,13 @@ body.is-typing.focus-enabled .seo-footer { opacity: 0.08; transition: opacity 0.
   min-width: 0;
 }
 
+/* Keep compact laptops on a single crisp desktop topbar row */
+@media (max-width: 1120px) {
+  .topbar .kbd-hint { display: none; }
+  .nav-tab { padding: 6px 8px; font-size: 0.8rem; }
+  .brand-name { font-size: 1.05rem; }
+}
+
 /* Responsive Breakpoints: Tablet (<= 860px) */
 @media (max-width: 860px) {
   .app-shell {
@@ -2018,6 +2031,7 @@ body.is-typing.focus-enabled .seo-footer { opacity: 0.08; transition: opacity 0.
 
   /* Clean 2-row native-app header on tablets & phones */
   .topbar {
+    flex-wrap: wrap;
     gap: 10px;
     padding-bottom: 10px;
   }

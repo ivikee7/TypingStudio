@@ -544,6 +544,33 @@ KP.KBLayouts = (function () {
     return MARK_NAMES[ch] || "";
   }
 
+  const NON_LATIN_LAYOUTS = new Set([
+    "hi", "hi-remington", "mr", "bn", "ta", "te", "gu",
+    "ar", "ur", "fa", "he", "ru", "uk", "el", "ko", "th", "zh", "ja"
+  ]);
+
+  function detectScriptLayout(text, fallbackCode = "en") {
+    const sample = String(text || "").slice(0, 160).trim();
+    if (!sample) return fallbackCode || "en";
+    if (/[\u0900-\u097F]/.test(sample)) {
+      return fallbackCode === "mr" || fallbackCode === "hi-remington" ? fallbackCode : "hi";
+    }
+    if (/[\u0980-\u09FF]/.test(sample)) return "bn";
+    if (/[\u0B80-\u0BFF]/.test(sample)) return "ta";
+    if (/[\u0C00-\u0C7F]/.test(sample)) return "te";
+    if (/[\u0A80-\u0AFF]/.test(sample)) return "gu";
+    if (/[\u0600-\u06FF]/.test(sample)) return fallbackCode === "ur" || fallbackCode === "fa" ? fallbackCode : "ar";
+    if (/[\u0590-\u05FF]/.test(sample)) return "he";
+    if (/[\u0400-\u04FF]/.test(sample)) return fallbackCode === "uk" ? "uk" : "ru";
+    if (/[\u0370-\u03FF]/.test(sample)) return "el";
+    if (/[\uAC00-\uD7AF\u1100-\u11FF]/.test(sample)) return "ko";
+    if (/[\u0E00-\u0E7F]/.test(sample)) return "th";
+    if (/[\u3040-\u30FF]/.test(sample)) return "ja";
+    if (/[\u4E00-\u9FFF]/.test(sample)) return fallbackCode === "ja" ? "ja" : "zh";
+    // Text is Latin/ASCII (e.g. English quote, code, dates/$, bigrams): never overlay a non-Latin keyboard
+    return NON_LATIN_LAYOUTS.has(fallbackCode) ? "en" : (fallbackCode || "en");
+  }
+
   return {
     LAYOUTS,
     getLayout,
@@ -551,6 +578,7 @@ KP.KBLayouts = (function () {
     buildCharMap,
     getAllLayoutOptions,
     mapKeyEvent,
-    getMarkName
+    getMarkName,
+    detectScriptLayout
   };
 })();

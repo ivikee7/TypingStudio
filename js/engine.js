@@ -173,6 +173,7 @@ KP.Engine = (function () {
       id: Date.now().toString(36),
       mode: config.mode || "time",
       subMode: config.subMode || "",
+      lang: config.lang || "",
       duration: config.duration || 0,
       targetText: config.targetText || "",
       author: config.author || "",

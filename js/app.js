@@ -213,7 +213,7 @@
     KP.Keyboard.render(el.virtualKeyboard, {
       fingerColors: s.fingerColors,
       heatmap: false,
-      langCode: getEffectiveLayoutCode()
+      langCode: getEffectiveLayoutCode(state.session?.lang, state.session?.targetText)
     });
     requestAnimationFrame(() => {
       if (state.session) {
@@ -302,6 +302,7 @@
     });
 
     const isArena = viewName === "test" || viewName === "race";
+    if (!isArena) state.activeExam = null;
     $("viewHome").classList.toggle("active", viewName === "home");
     $("viewArena").classList.toggle("active", isArena);
     $("viewPractice").classList.toggle("active", viewName === "practice");
@@ -359,7 +360,6 @@
     state.activeWeakDrill = false;
     state.activeUnlockDrill = false;
     state.activeDuel = null;
-    state.activeExam = null;
     state.mode = "time";
     showArenaForContext();
     stopLoop();
@@ -378,6 +378,7 @@
       subMode: `exam-${preset.id}`,
       duration: durSec,
       title: preset.name,
+      lang: preset.lang || "en",
       targetText: text.trim(),
       strictMode: preset.allowBackspace === false ? "confidence" : "normal"
     });
@@ -413,18 +414,21 @@
     });
   }
 
-  function getEffectiveLayoutCode(overrideLangCode = null) {
+  function getEffectiveLayoutCode(overrideLangCode = null, sampleText = null) {
     if (state.settings.keyboardLayout && state.settings.keyboardLayout !== "auto") {
       return state.settings.keyboardLayout;
     }
-    if (overrideLangCode) return overrideLangCode;
-    return window.KP && KP.Languages ? KP.Languages.getActiveCode() : "en";
+    const base = overrideLangCode || (window.KP && KP.Languages ? KP.Languages.getActiveCode() : "en");
+    if (sampleText && window.KP && KP.KBLayouts && KP.KBLayouts.detectScriptLayout) {
+      return KP.KBLayouts.detectScriptLayout(sampleText, base);
+    }
+    return base;
   }
 
   function applyScriptDirection(text, overrideLangCode = null) {
     const activeLang = window.KP && KP.Languages ? KP.Languages.getActive() : { code: "en", dir: "ltr" };
-    const effectiveCode = getEffectiveLayoutCode(overrideLangCode || activeLang.code);
-    const dir = window.KP && KP.Languages ? KP.Languages.detectDir(text, activeLang.dir) : "ltr";
+    const effectiveCode = getEffectiveLayoutCode(overrideLangCode || activeLang.code, text);
+    const dir = window.KP && KP.Languages ? KP.Languages.detectDir(text, effectiveCode === "en" ? "ltr" : activeLang.dir) : "ltr";
     el.typingStage.setAttribute("dir", dir);
     el.replayOutput.setAttribute("dir", dir);
     const nonLatin = /[^\x00-\x7F\u00C0-\u024F]/.test(String(text || "").slice(0, 120));
@@ -449,6 +453,7 @@
       return {
         mode: prev.mode,
         subMode: prev.subMode,
+        lang: prev.lang,
         duration: prev.duration,
         targetText: prev.targetText,
         author: prev.author,
@@ -646,6 +651,28 @@
     }
 
     if (state.mode === "quote") {
+      const activeLang = window.KP && KP.Languages ? KP.Languages.getActive() : { code: "en" };
+      if (activeLang.code !== "en" && activeLang.sentences && activeLang.sentences.length) {
+        let text = "";
+        if (s.quoteLength === "long") {
+          text = activeLang.sentences.join(" ");
+          if (text.length < 110 && activeLang.words && activeLang.words.length) {
+            text += " " + KP.Languages.generateText(18, seed);
+          }
+        } else if (s.quoteLength === "medium" && activeLang.sentences.length > 1) {
+          text = activeLang.sentences.slice(0, 2).join(" ");
+        } else {
+          text = activeLang.sentences[Math.floor(Math.random() * activeLang.sentences.length)];
+        }
+        return {
+          mode: "quote",
+          subMode: s.quoteLength,
+          lang: activeLang.code,
+          targetText: text,
+          author: `${activeLang.name} Practice`,
+          strictMode: s.strictMode
+        };
+      }
       const pool =
         s.quoteLength === "all"
           ? KP.DATA.QUOTES
@@ -654,6 +681,7 @@
       return {
         mode: "quote",
         subMode: s.quoteLength,
+        lang: "en",
         targetText: q.text,
         author: q.author,
         strictMode: s.strictMode
@@ -661,10 +689,24 @@
     }
 
     if (state.mode === "paragraph") {
+      const activeLang = window.KP && KP.Languages ? KP.Languages.getActive() : { code: "en" };
+      if (activeLang.code !== "en" && activeLang.sentences && activeLang.sentences.length) {
+        const base = activeLang.sentences.join(" ");
+        const extra = activeLang.words && activeLang.words.length ? " " + KP.Languages.generateText(24, seed) : "";
+        return {
+          mode: "paragraph",
+          subMode: activeLang.code,
+          lang: activeLang.code,
+          title: `${activeLang.name} Prose (${activeLang.native})`,
+          targetText: `${base}${extra}`.trim(),
+          strictMode: s.strictMode
+        };
+      }
       const p = KP.DATA.PARAGRAPHS[Math.floor(Math.random() * KP.DATA.PARAGRAPHS.length)];
       return {
         mode: "paragraph",
         subMode: p.title,
+        lang: "en",
         title: p.title,
         targetText: p.text,
         strictMode: s.strictMode
@@ -677,6 +719,7 @@
       return {
         mode: "code",
         subMode: s.codeLang,
+        lang: "en",
         title: `Code · ${s.codeLang}`,
         targetText: sn,
         strictMode: s.strictMode
@@ -766,7 +809,7 @@
     el.quoteAuthor.hidden = !cfg.author;
     el.quoteAuthor.textContent = cfg.author ? `— ${cfg.author}` : "";
 
-    applyScriptDirection(cfg.targetText);
+    applyScriptDirection(cfg.targetText, cfg.lang);
 
     el.pauseOverlay.hidden = true;
     el.blurOverlay.hidden = true;
@@ -969,7 +1012,7 @@
         const targetSlice = text.slice(wordStart, typedLen);
         const hasErr = typedSlice !== targetSlice;
 
-        const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang);
+        const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang || state.session?.lang, state.session?.targetText);
         const charMap =
           window.KP && KP.KBLayouts
             ? KP.KBLayouts.buildCharMap(KP.KBLayouts.getRowsForLanguage(layoutCode))
@@ -1017,7 +1060,7 @@
       return;
     }
 
-    const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang);
+    const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang || state.session?.lang, state.session?.targetText);
     const charMap =
       window.KP && KP.KBLayouts
         ? KP.KBLayouts.buildCharMap(KP.KBLayouts.getRowsForLanguage(layoutCode))
@@ -1468,12 +1511,17 @@
     });
 
     const activeLangCode = window.KP && KP.Languages ? KP.Languages.getActiveCode() : "en";
+    const resolvedLang =
+      s.lang ||
+      (window.KP && KP.KBLayouts && KP.KBLayouts.detectScriptLayout
+        ? KP.KBLayouts.detectScriptLayout(s.targetText, activeLangCode)
+        : activeLangCode);
     const entry = Object.assign(
       {
         mode: s.mode,
         subMode: s.subMode,
         duration: s.duration,
-        lang: s.lang || activeLangCode,
+        lang: resolvedLang === "hi-remington" ? "hi" : resolvedLang,
         lessonId: s.lessonId,
         targetWpm: s.targetWpm,
         targetAcc: s.targetAcc,
@@ -2595,7 +2643,7 @@
         focusStage();
         let out = e.key;
         if (state.settings.useBuiltInLayout !== false && window.KP && KP.KBLayouts) {
-          const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang);
+          const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang || state.session?.lang, state.session?.targetText);
           out = KP.KBLayouts.mapKeyEvent(e.code, e.shiftKey, e.key, layoutCode);
         }
         // Support multi-codepoint keys (e.g., Remington क्ष / Arabic لا) seamlessly
