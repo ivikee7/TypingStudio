@@ -1,4 +1,4 @@
-/* TypingStudio — Live Public Typing Feeds (with offline fallback) & Infinite Procedural Typing Generators */
+/* TypingStudio — Live Public Typing Feeds (300+ Wikipedia languages + offline fallback) & Infinite Procedural Generators */
 window.KP = window.KP || {};
 
 KP.Live = (function () {
@@ -19,26 +19,31 @@ KP.Live = (function () {
     return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
   }
 
-  function sanitizeTypingText(raw) {
-    return String(raw || "")
+  function sanitizeTypingText(raw, keepUnicode = false) {
+    let s = String(raw || "")
       .replace(/[“”]/g, '"')
       .replace(/[‘’]/g, "'")
       .replace(/[—–]/g, "-")
       .replace(/…/g, "...")
-      .replace(/\s+/g, " ")
-      .replace(/[^\x20-\x7E]/g, "")
-      .trim();
+      .replace(/\s+/g, " ");
+    if (!keepUnicode) s = s.replace(/[^\x20-\x7E]/g, "");
+    return s.trim();
   }
 
-  // Fresh quote from public CORS-friendly API (falls back to local quotes)
   async function fetchLiveQuote() {
     const api = getApiCfg();
+    const activeLang = KP.Languages ? KP.Languages.getActive() : { code: "en" };
+    // Non-English uses native curated sentences immediately when available
+    if (activeLang.code !== "en" && activeLang.sentences && activeLang.sentences.length) {
+      const sent = activeLang.sentences[Math.floor(Math.random() * activeLang.sentences.length)];
+      return { live: false, title: `${activeLang.name} Practice`, text: sent, author: activeLang.native };
+    }
     try {
       if (!api.enabled) throw new Error("Live feeds disabled");
       const res = await fetchWithTimeout(api.quoteUrl, api.timeoutMs);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      const text = sanitizeTypingText(data.quote);
+      const text = sanitizeTypingText(data.quote, false);
       if (text.length < 15) throw new Error("Short quote");
       return {
         live: true,
@@ -48,43 +53,45 @@ KP.Live = (function () {
       };
     } catch {
       const q = KP.DATA.QUOTES[Math.floor(Math.random() * KP.DATA.QUOTES.length)];
-      return {
-        live: false,
-        title: `Quote · ${q.author}`,
-        text: q.text,
-        author: q.author
-      };
+      return { live: false, title: `Quote · ${q.author}`, text: q.text, author: q.author };
     }
   }
 
-  // Fresh real-world reading paragraph from Wikipedia REST API (falls back to local prose)
-  async function fetchLiveWikiParagraph() {
+  // Fresh Wikipedia summary in ANY of 30+ languages (auto-falls back to local pack)
+  async function fetchLiveWikiParagraph(langCode = null) {
     const api = getApiCfg();
+    const activeLang = KP.Languages ? KP.Languages.getActive() : { code: "en", wiki: "en", name: "English" };
+    const wikiLang = langCode || activeLang.wiki || "en";
+    const keepUnicode = wikiLang !== "en";
+    const url =
+      wikiLang === "en"
+        ? api.wikiUrl
+        : `https://${encodeURIComponent(wikiLang)}.wikipedia.org/api/rest_v1/page/random/summary`;
+
     try {
       if (!api.enabled) throw new Error("Live feeds disabled");
-      const res = await fetchWithTimeout(api.wikiUrl, api.timeoutMs);
+      const res = await fetchWithTimeout(url, api.timeoutMs);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      const extract = sanitizeTypingText(data.extract);
-      if (extract.length < 80) throw new Error("Summary too short");
+      const extract = sanitizeTypingText(data.extract, keepUnicode);
+      if (extract.length < 40) throw new Error("Summary too short");
+      const maxLen = keepUnicode ? 280 : 440;
       const trimmed =
-        extract.length > 440
-          ? extract.slice(0, 440).replace(/[^.!?]*$/, "").trim() || extract.slice(0, 420)
+        extract.length > maxLen
+          ? extract.slice(0, maxLen).replace(/[^.!?।。]*$/, "").trim() || extract.slice(0, maxLen)
           : extract;
       return {
         live: true,
-        title: `Wikipedia · ${data.title}`,
+        title: `Wikipedia (${wikiLang.toUpperCase()}) · ${data.title}`,
         text: trimmed,
         url: data.content_urls?.desktop?.page || ""
       };
     } catch {
+      if (keepUnicode && activeLang.sentences && activeLang.sentences.length) {
+        return { live: false, title: `${activeLang.name} Practice`, text: activeLang.sentences.join(" "), url: "" };
+      }
       const p = KP.DATA.PARAGRAPHS[Math.floor(Math.random() * KP.DATA.PARAGRAPHS.length)];
-      return {
-        live: false,
-        title: p.title,
-        text: p.text,
-        url: ""
-      };
+      return { live: false, title: p.title, text: p.text, url: "" };
     }
   }
 
@@ -98,7 +105,6 @@ KP.Generators = (function () {
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const randInt = (lo, hi) => Math.floor(Math.random() * (hi - lo + 1)) + lo;
 
-  // Infinite Numbers, Dates, Times, Percentages & Currency Drill
   function generateNumbersBusinessDrill(count = 18) {
     const currencies = ["$", "€", "£"];
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -114,7 +120,6 @@ KP.Generators = (function () {
     return items.join(" ");
   }
 
-  // Infinite Hard Bigram & Flow Drill
   function generateBigramDrill(targetBigram = null, count = 24) {
     const pairs = ["th", "he", "in", "er", "qu", "wr", "ph", "ck", "gh", "io", "ai", "st", "ng", "pr", "cr"];
     const pair = targetBigram || pick(pairs);
@@ -127,7 +132,6 @@ KP.Generators = (function () {
     return { pair, text: out.join(" ") };
   }
 
-  // Infinite Procedural Code Drill
   function generateCodeDrill() {
     const names = ["items", "scores", "users", "events", "tasks", "notes", "records"];
     const fns = ["transform", "summarize", "filterActive", "normalize", "computeStats", "groupItems"];

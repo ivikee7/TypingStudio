@@ -15,6 +15,7 @@
     activeWeakDrill: false,
     activeUnlockDrill: false,
     activeDuel: null,
+    activeExam: null,
     mp: { active: false, roomUrl: "", rivalProgress: 0, rivalWpm: 0, rivalFinishedAt: null, started: false },
     session: null,
     charSpans: [],
@@ -100,6 +101,7 @@
     resCombo: $("resCombo"),
     resLessonBanner: $("resLessonBanner"),
     resRaceBanner: $("resRaceBanner"),
+    resExamScorecard: $("resExamScorecard"),
     resCoachCallout: $("resCoachCallout"),
     resultsChart: $("resultsChart"),
     resMissedKeys: $("resMissedKeys"),
@@ -220,6 +222,10 @@
     });
 
     el.streakCount.textContent = `${KP.Storage.getStreak()}d`;
+    if (window.KP && KP.Languages && $("langBtnLabel")) {
+      const lang = KP.Languages.getActive();
+      $("langBtnLabel").textContent = lang.code.toUpperCase();
+    }
   }
 
   function updateConfigUI() {
@@ -293,6 +299,7 @@
     $("viewHome").classList.toggle("active", viewName === "home");
     $("viewArena").classList.toggle("active", isArena);
     $("viewPractice").classList.toggle("active", viewName === "practice");
+    $("viewExams").classList.toggle("active", viewName === "exams");
     $("viewCustom").classList.toggle("active", viewName === "custom");
     $("viewStats").classList.toggle("active", viewName === "stats");
 
@@ -300,6 +307,10 @@
       if (window.KP && KP.Home) KP.Home.render();
     } else if (viewName === "practice") {
       renderPracticeView();
+    } else if (viewName === "exams") {
+      if (window.KP && KP.Exams) {
+        KP.Exams.renderView($("viewExams"), { onStart: (preset) => startExamSession(preset) });
+      }
     } else if (viewName === "custom") {
       renderCustomLibrary();
     } else if (viewName === "stats") {
@@ -329,9 +340,81 @@
     document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
     $("viewHome").classList.remove("active");
     $("viewPractice").classList.remove("active");
+    $("viewExams").classList.remove("active");
     $("viewCustom").classList.remove("active");
     $("viewStats").classList.remove("active");
     $("viewArena").classList.add("active");
+  }
+
+  function startExamSession(preset) {
+    state.activeExam = preset;
+    state.activeLesson = null;
+    state.activeCustom = null;
+    state.activeWeakDrill = false;
+    state.activeUnlockDrill = false;
+    state.activeDuel = null;
+    state.activeExam = null;
+    state.mode = "time";
+    showArenaForContext();
+    stopLoop();
+    stopReplay();
+    document.body.classList.remove("is-typing");
+
+    const durSec = Math.max(60, (preset.durationMin || 5) * 60);
+    // Repeat passage if needed for longer exams
+    let text = preset.passage || "";
+    while (text.split(/\s+/).length < Math.min(350, preset.durationMin * 42)) {
+      text += " " + preset.passage;
+    }
+
+    state.session = KP.Engine.createSession({
+      mode: "time",
+      subMode: `exam-${preset.id}`,
+      duration: durSec,
+      title: preset.name,
+      targetText: text.trim(),
+      strictMode: preset.allowBackspace === false ? "confidence" : "normal"
+    });
+
+    el.configBar.hidden = true;
+    el.metaPills.hidden = true;
+    el.raceTrack.hidden = true;
+    el.arenaAdaptiveWrap.hidden = true;
+    el.activeContextBanner.hidden = false;
+    el.ctxBadge.textContent = "Exam Mode";
+    el.ctxTitle.textContent = `${preset.name} · Target ${preset.targetWpm} WPM · Min ${preset.minAcc}% · ${preset.allowBackspace ? "BS OK" : "No BS"}`;
+    el.ctxExitBtn.hidden = false;
+
+    el.resultsPanel.hidden = true;
+    el.liveHud.hidden = false;
+    el.stageWrapper.hidden = false;
+    el.shortcutBar.hidden = false;
+    el.pauseOverlay.hidden = true;
+    el.blurOverlay.hidden = true;
+    el.finishNowBtn.hidden = true;
+    el.quoteAuthor.hidden = true;
+
+    applyScriptDirection(text);
+    renderTargetText();
+    updateHUD(0);
+    el.progressFill.style.width = "0%";
+    el.typingInput.value = "";
+    focusStage();
+    requestAnimationFrame(() => {
+      updateCaret(false);
+      updateActiveWordHighlight();
+    });
+  }
+
+  function applyScriptDirection(text) {
+    const activeLang = window.KP && KP.Languages ? KP.Languages.getActive() : { code: "en", dir: "ltr" };
+    const dir = window.KP && KP.Languages ? KP.Languages.detectDir(text, activeLang.dir) : "ltr";
+    el.typingStage.setAttribute("dir", dir);
+    el.replayOutput.setAttribute("dir", dir);
+    const nonLatin = /[^\x00-\x7F\u00C0-\u024F]/.test(String(text || "").slice(0, 120));
+    el.typingStage.classList.toggle("is-non-latin", nonLatin);
+    // Keep English QWERTY keyboard hidden during non-Latin scripts to avoid misleading keys
+    el.vkSection.hidden = !state.settings.showKeyboard || nonLatin;
   }
 
   /* -------------------- Session Builder -------------------- */
@@ -659,6 +742,8 @@
     el.typingStage.classList.toggle("code-mode", cfg.mode === "code");
     el.quoteAuthor.hidden = !cfg.author;
     el.quoteAuthor.textContent = cfg.author ? `— ${cfg.author}` : "";
+
+    applyScriptDirection(cfg.targetText);
 
     el.pauseOverlay.hidden = true;
     el.blurOverlay.hidden = true;
@@ -1230,6 +1315,28 @@
     el.resPbBadge.hidden = !isPB;
     el.resSuddenBadge.hidden = !record.suddenDeathFailed;
 
+    if (state.activeExam) {
+      const ex = state.activeExam;
+      const attempt = KP.Exams.recordAttempt(ex, record);
+      el.resExamScorecard.hidden = false;
+      el.resExamScorecard.className = `exam-scorecard ${attempt.passed ? "pass" : "fail"}`;
+      el.resExamScorecard.innerHTML = `
+        <div>
+          <span class="exam-res-pill ${attempt.passed ? "pass" : "fail"}">${attempt.passed ? "QUALIFIED · PASS" : "NOT QUALIFIED · FAIL"}</span>
+          <div style="font-weight:800;margin-top:4px">${esc(ex.name)}</div>
+        </div>
+        <div class="esc-checks">
+          <span>Speed: <strong>${record.wpm}/${ex.targetWpm} WPM</strong> ${record.wpm >= ex.targetWpm ? "✓" : "✗"}</span>
+          <span>Acc: <strong>${record.accuracy}%/${ex.minAcc}%</strong> ${record.accuracy >= ex.minAcc ? "✓" : "✗"}</span>
+          <span>KDPH: <strong>${attempt.kdph.toLocaleString()}</strong></span>
+        </div>
+        <button class="mini-btn" id="printScorecardBtn">Print Scorecard</button>`;
+      const pBtn = $("printScorecardBtn");
+      if (pBtn) pBtn.onclick = () => window.print();
+    } else {
+      el.resExamScorecard.hidden = true;
+    }
+
     // Lesson banner
     if (session.mode === "practice" && session.lessonId) {
       const prog = KP.Storage.getLessonProgress()[session.lessonId];
@@ -1687,6 +1794,8 @@
       { label: "Live Test — Code (JavaScript)", tag: "mode", run: () => { state.mode = "code"; updateSetting({ codeLang: "javascript" }); switchView("test"); } },
       { label: "Live Test — Code (Python)", tag: "mode", run: () => { state.mode = "code"; updateSetting({ codeLang: "python" }); switchView("test"); } },
       { label: "Open Bot Race", tag: "view", run: () => switchView("race") },
+      { label: "Open Competitive Exam Simulator (SSC / RRB / Civil / IELTS)", tag: "view", run: () => switchView("exams") },
+      { label: "Change Typing Language (30+ World Languages)", tag: "lang", run: () => $("langBtn").click() },
       { label: "Open Practice Studio", tag: "view", run: () => switchView("practice") },
       { label: "Live Wikipedia Article (Fresh Reading)", tag: "live", run: () => launchLiveWiki() },
       { label: "Live Quote (Random Online)", tag: "live", run: () => launchLiveQuote() },
@@ -1820,6 +1929,48 @@
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
     $("brandBtn").addEventListener("click", () => switchView("home"));
+
+    // Language picker modal wiring
+    const langModal = $("langModal");
+    const langSearch = $("langSearchInput");
+    const langGrid = $("langGrid");
+    function renderLangGrid() {
+      if (!window.KP || !KP.Languages) return;
+      const q = (langSearch.value || "").trim().toLowerCase();
+      const activeCode = KP.Languages.getActiveCode();
+      const list = q
+        ? KP.Languages.LIST.filter((l) => `${l.name} ${l.native} ${l.code}`.toLowerCase().includes(q))
+        : KP.Languages.LIST;
+      langGrid.innerHTML = list
+        .map(
+          (l) => `<button class="lang-card ${l.code === activeCode ? "active" : ""}" data-lang-pick="${l.code}">
+            <span class="lang-native">${esc(l.native)}</span>
+            <span class="lang-en"><span>${esc(l.name)}</span>${l.dir === "rtl" ? '<span class="lang-tag">RTL</span>' : l.ime ? '<span class="lang-tag">IME</span>' : ""}</span>
+          </button>`
+        )
+        .join("");
+    }
+    $("langBtn").addEventListener("click", () => {
+      langSearch.value = "";
+      renderLangGrid();
+      langModal.hidden = false;
+      setTimeout(() => langSearch.focus(), 20);
+    });
+    $("closeLangBtn").addEventListener("click", () => (langModal.hidden = true));
+    langModal.addEventListener("click", (e) => {
+      if (e.target === langModal) langModal.hidden = true;
+      const pick = e.target.closest("[data-lang-pick]");
+      if (pick && KP.Languages) {
+        KP.Languages.setActiveCode(pick.dataset.langPick);
+        const active = KP.Languages.getActive();
+        $("langBtnLabel").textContent = active.code.toUpperCase();
+        langModal.hidden = true;
+        showToast(`Language switched to ${active.native} (${active.name})`);
+        if (state.view === "test") startNewSession(false);
+        else if (state.view === "exams") KP.Exams?.renderView($("viewExams"), { onStart: (preset) => startExamSession(preset) });
+      }
+    });
+    langSearch.addEventListener("input", renderLangGrid);
 
     document.querySelectorAll("[data-seo-go]").forEach((a) => {
       a.addEventListener("click", (e) => {
@@ -1970,6 +2121,10 @@
 
     el.ctxExitBtn.addEventListener("click", () => {
       state.activeDuel = null;
+      if (state.activeExam) {
+        state.activeExam = null;
+        return switchView("exams");
+      }
       if (state.activeLesson || state.activeWeakDrill || state.activeUnlockDrill) switchView("practice");
       else if (state.activeCustom) switchView("custom");
       else switchView("test");
@@ -2073,6 +2228,11 @@
 
       if (!$("helpModal").hidden) {
         if (e.key === "Escape") $("helpModal").hidden = true;
+        return;
+      }
+
+      if (!$("langModal").hidden) {
+        if (e.key === "Escape") $("langModal").hidden = true;
         return;
       }
 
@@ -2570,6 +2730,8 @@
       switchView("test");
     } else if (location.hash === "#practice") {
       switchView("practice");
+    } else if (location.hash === "#exams") {
+      switchView("exams");
     } else if (location.hash === "#race") {
       switchView("race");
     } else if (location.hash === "#code") {

@@ -85,7 +85,8 @@
           "Adaptive weak-key drill generator and slowest bigrams",
           "Stop-on-Error (fix-error), Sudden Death, Confidence, and Blind challenge rules",
           "Real-time serverless P2P 1v1 live multiplayer racing and Ghost Duel links",
-          "Real-time 4-lane Bot Race mode (35-120 WPM)",
+          "30+ world languages (English, Hindi, Spanish, French, German, Arabic RTL, Urdu, Chinese, Japanese, Korean, Russian, Tamil, Telugu, Bengali, and more) with IME and RTL auto-detection",
+          "Competitive & government exam simulator (SSC CGL/CHSL, RRB NTPC, CPCT, High Court, Civil Service, IELTS) with KDPH and Pass/Fail scorecards",
           "Developer Code Typing for JavaScript, TypeScript, Python, HTML/CSS, and Bash/SQL",
           "Live Wikipedia articles, random quotes, and procedural numbers/dates drills",
           "Interactive WPM chart, keystroke replay, and downloadable PNG result card",
@@ -180,6 +181,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./css/styles.css" />
   <link rel="stylesheet" href="./css/home.css" />
+  <link rel="stylesheet" href="./css/exams.css" />
 </head>
 <body>
   <!-- Google Tag Manager (noscript fallback; id matches js/config.js) -->
@@ -206,6 +208,7 @@
           <button class="nav-tab active" data-view="home">Home</button>
           <button class="nav-tab" data-view="test">Test</button>
           <button class="nav-tab" data-view="practice">Practice</button>
+          <button class="nav-tab" data-view="exams">Exams</button>
           <button class="nav-tab" data-view="race">Race</button>
           <button class="nav-tab" data-view="custom">Custom</button>
           <button class="nav-tab" data-view="stats">Analytics</button>
@@ -213,6 +216,10 @@
       </div>
 
       <div class="topbar-right">
+        <button class="lang-btn" id="langBtn" title="Change typing language (30+ world languages)">
+          <span aria-hidden="true">🌐</span>
+          <span id="langBtnLabel">EN</span>
+        </button>
         <div class="streak-pill" id="streakPill" title="Daily practice streak">
           <span class="streak-dot" aria-hidden="true"></span>
           <span id="streakCount">0d</span>
@@ -467,6 +474,7 @@
 
           <div class="results-banner" id="resLessonBanner" hidden></div>
           <div class="results-banner race-podium" id="resRaceBanner" hidden></div>
+          <div class="exam-scorecard" id="resExamScorecard" hidden></div>
           <div class="coach-callout" id="resCoachCallout" hidden></div>
 
           <div class="chart-card">
@@ -547,6 +555,9 @@
         <div class="weak-banner" id="practiceWeakBanner"></div>
         <div id="lessonsContainer" class="lessons-container"></div>
       </section>
+
+      <!-- ==================== VIEW: COMPETITIVE EXAMS ==================== -->
+      <section class="view" id="viewExams" aria-label="Competitive exam typing simulator"></section>
 
       <!-- ==================== VIEW: CUSTOM TEXT ==================== -->
       <section class="view" id="viewCustom" aria-label="Custom text typing">
@@ -836,6 +847,21 @@
     </div>
   </div>
 
+  <!-- ==================== LANGUAGE PICKER MODAL ==================== -->
+  <div class="modal-backdrop" id="langModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="langTitle">
+      <div class="modal-head">
+        <h3 id="langTitle">Choose Typing Language (30+ World Languages)</h3>
+        <button class="icon-btn" id="closeLangBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="search" id="langSearchInput" class="text-input" placeholder="Search language (e.g., Hindi, Arabic, Spanish, Japanese, Russian)..." style="margin-bottom:6px" />
+        <p class="muted-small" style="margin:0 0 10px">Supports <strong>RTL scripts</strong> (Arabic, Urdu, Persian, Hebrew), <strong>IME composition</strong> (Hindi, Chinese, Japanese, Korean, Tamil, Telugu, Bengali, Thai), and <strong>any Unicode language</strong> pasted into Custom Text.</p>
+        <div class="lang-grid" id="langGrid"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== HELP & GUIDE MODAL ==================== -->
   <div class="modal-backdrop" id="helpModal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -910,6 +936,8 @@
   <script src="./js/charts.js" defer></script>
   <script src="./js/keyboard.js" defer></script>
   <script src="./js/content-pack.js" defer></script>
+  <script src="./js/languages.js" defer></script>
+  <script src="./js/exams.js" defer></script>
   <script src="./js/live-content.js" defer></script>
   <script src="./js/adaptive.js" defer></script>
   <script src="./js/multiplayer.js" defer></script>

@@ -29,6 +29,10 @@ KP.Engine = (function () {
   }
 
   function generateWordsText({ count = 40, difficulty = "medium", punctuation = false, numbers = false, symbols = false, seed = null }) {
+    if (window.KP && KP.Languages && KP.Languages.getActiveCode() !== "en") {
+      const langText = KP.Languages.generateText(count, seed);
+      if (langText) return langText;
+    }
     const list = KP.DATA.WORD_LISTS[difficulty] || KP.DATA.WORD_LISTS.medium;
     const rand = seed ? mulberry32(hashSeed(seed)) : Math.random;
     const words = [];
