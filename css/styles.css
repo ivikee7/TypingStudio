@@ -931,10 +931,10 @@ body.hide-live-wpm .hud-metrics { opacity: 0.15; }
   position: absolute;
   left: 0;
   top: 0;
-  width: 2.5px;
+  width: 2px;
   height: 1.4em;
   background: var(--success);
-  opacity: 0.65;
+  opacity: 0.42;
   border-radius: 2px;
   pointer-events: none;
   transition: transform 0.14s linear;
@@ -1194,8 +1194,22 @@ body.hide-live-wpm .hud-metrics { opacity: 0.15; }
 }
 
 .vk-mod { font-size: 0.72rem; font-family: var(--font-ui); }
-.vk-shift { position: absolute; top: 3px; left: 6px; font-size: 0.62rem; opacity: 0.6; }
-.vk-bump { position: absolute; bottom: 5px; width: 12px; height: 2px; border-radius: 2px; background: var(--accent); opacity: 0.65; }
+.vk-shift {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.56rem;
+  line-height: 1;
+  opacity: 0.58;
+  pointer-events: none;
+}
+.vk-has-shift .vk-label {
+  margin-top: 7px;
+  margin-left: 7px;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+.vk-bump { position: absolute; bottom: 4px; width: 12px; height: 2px; border-radius: 2px; background: var(--accent); opacity: 0.65; }
 .vk-sub { font-size: 0.62rem; opacity: 0.8; margin-top: -1px; }
 
 /* Subtle finger guide top edge tint */

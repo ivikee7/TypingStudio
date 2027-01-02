@@ -47,6 +47,7 @@ KP.Keyboard = (function () {
           const bump = def.bump ? `<span class="vk-bump" aria-hidden="true"></span>` : "";
           const classes = ["vk-key"];
           if (def.mod) classes.push("vk-mod");
+          if (def.shift) classes.push("vk-has-shift");
           if (def.finger) classes.push(`fg-${def.finger}`);
 
           return `<div class="${classes.join(" ")}" data-code="${def.code}" data-key="${encodeURIComponent(def.key)}" ${style} ${heatAttr} ${heatTitle}>
