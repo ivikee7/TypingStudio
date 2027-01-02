@@ -725,6 +725,7 @@ body.hide-live-wpm .hud-metrics { opacity: 0.15; }
   padding: 18px 26px;
   overflow: hidden;
   cursor: text;
+  caret-color: transparent;
   outline: none;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }

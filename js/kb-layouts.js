@@ -485,11 +485,27 @@ KP.KBLayouts = (function () {
     return groups;
   }
 
+  // Map a physical keydown event (e.code + e.shiftKey) to the active layout's character.
+  // Passes non-ASCII chars straight through so native OS keyboards/IMEs always work too!
+  function mapKeyEvent(code, shiftKey, rawKey, layoutCode) {
+    if (!rawKey) return rawKey;
+    // If OS/IME already emitted a non-ASCII character (e.g. Hindi, Arabic, Russian, Japanese), pass it right through
+    if (/[^\x20-\x7E]/.test(rawKey)) return rawKey;
+    // Space always stays Space
+    if (rawKey === " ") return " ";
+    const layout = getLayout(layoutCode || "en");
+    const override = layout && layout.map ? layout.map[code] : null;
+    if (!override) return rawKey;
+    if (shiftKey && override.shift) return override.shift;
+    return override.key || override.label || rawKey;
+  }
+
   return {
     LAYOUTS,
     getLayout,
     getRowsForLanguage,
     buildCharMap,
-    getAllLayoutOptions
+    getAllLayoutOptions,
+    mapKeyEvent
   };
 })();

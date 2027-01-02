@@ -24,6 +24,7 @@ KP.Storage = (function () {
     smoothCaret: true,
     showKeyboard: true,
     keyboardLayout: "auto", // auto | en | dvorak | colemak | colemak-dh | workman | hi | hi-remington | fr | de | ar | ru | ...
+    useBuiltInLayout: true, // automatically type the active visual layout even on an English OS keyboard
     fingerColors: true,
     showHandGuide: true,
     focusMode: false,

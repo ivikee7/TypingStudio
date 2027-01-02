@@ -1013,7 +1013,9 @@
     if (idx >= s.targetText.length) return;
 
     const expected = s.targetText[idx];
-    const ok = ch === expected;
+    const normCh = String(ch).normalize ? String(ch).normalize("NFC") : String(ch);
+    const normExp = String(expected).normalize ? String(expected).normalize("NFC") : String(expected);
+    const ok = normCh === normExp;
 
     // Stop-on-Error (Monkeytype-style fix-error mode): refuse to advance until right key is pressed
     if (!ok && s.strictMode === "fix-error") {
@@ -1794,6 +1796,7 @@
     $("setFontSize").value = s.fontSize;
     $("setCaretStyle").value = s.caretStyle;
     $("setSmoothCaret").checked = !!s.smoothCaret;
+    $("setBuiltInLayout").checked = s.useBuiltInLayout !== false;
     $("setFocusMode").checked = !!s.focusMode;
     $("setLiveWpm").checked = !!s.showLiveWpm;
     $("setHandGuide").checked = !!s.showHandGuide;
@@ -2359,7 +2362,15 @@
       if (e.key.length === 1 && !state.isComposing) {
         e.preventDefault();
         focusStage();
-        handleCharInput(e.key, e.code);
+        let out = e.key;
+        if (state.settings.useBuiltInLayout !== false && window.KP && KP.KBLayouts) {
+          const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang);
+          out = KP.KBLayouts.mapKeyEvent(e.code, e.shiftKey, e.key, layoutCode);
+        }
+        // Support multi-codepoint keys (e.g., Remington क्ष / Arabic لا) seamlessly
+        for (const ch of out) {
+          handleCharInput(ch, e.code);
+        }
       }
     });
 
@@ -2541,6 +2552,7 @@
     $("setFontSize").addEventListener("change", (e) => updateSetting({ fontSize: e.target.value }));
     $("setCaretStyle").addEventListener("change", (e) => updateSetting({ caretStyle: e.target.value }));
     $("setSmoothCaret").addEventListener("change", (e) => updateSetting({ smoothCaret: e.target.checked }));
+    $("setBuiltInLayout").addEventListener("change", (e) => updateSetting({ useBuiltInLayout: e.target.checked }));
     $("setFocusMode").addEventListener("change", (e) => updateSetting({ focusMode: e.target.checked }));
     $("setLiveWpm").addEventListener("change", (e) => updateSetting({ showLiveWpm: e.target.checked }));
     $("setHandGuide").addEventListener("change", (e) => updateSetting({ showHandGuide: e.target.checked }));
