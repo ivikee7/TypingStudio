@@ -80,6 +80,7 @@
     capsWarning: $("capsWarning"),
     imeWarning: $("imeWarning"),
     nextKeyStrip: $("nextKeyStrip"),
+    liveTypedEcho: $("liveTypedEcho"),
     quoteAuthor: $("quoteAuthor"),
     vkSection: $("vkSection"),
     vkStage: $("vkStage"),
@@ -898,6 +899,71 @@
     el.progressPace.style.left = `${pct}%`;
   }
 
+  // Check whether index `i` is followed by combining marks (Devanagari/Indic/Thai/Arabic vowel signs)
+  const COMBINING_RE = /[\u0300-\u036F\u064B-\u065F\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962-\u0963\u0981-\u0983\u09BC-\u09CD\u09D7\u0A01-\u0A03\u0A3C-\u0A4D\u0A81-\u0A83\u0ABC-\u0ACD\u0B01-\u0B03\u0B3C-\u0B4D\u0B82-\u0B83\u0BBE-\u0BCD\u0C00-\u0C03\u0C3E-\u0C56\u0C81-\u0C83\u0CBC-\u0CCD\u0D00-\u0D03\u0D3B-\u0D4D\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/;
+
+  function syncIndicClusterVisuals() {
+    if (!state.session || !state.charSpans.length) return;
+    const text = state.session.targetText;
+    const typed = state.session.typed;
+    const typedLen = typed.length;
+
+    // For complex scripts, paint a base+matra syllable white ONLY when ALL its marks are typed!
+    const isComplexScript = /[\u0900-\u0DFF\u0E00-\u0E7F\u0600-\u06FF]/.test(text.slice(0, 120));
+    if (isComplexScript) {
+      let i = 0;
+      while (i < text.length) {
+        let j = i + 1;
+        while (j < text.length && COMBINING_RE.test(text[j])) j++;
+        // Cluster is [i, j). Check if fully typed or partially typed
+        if (typedLen > i && typedLen < j) {
+          // Partially typed syllable — check if any typed char in cluster was wrong
+          let anyErr = false;
+          for (let k = i; k < typedLen; k++) {
+            if (typed[k] !== text[k]) anyErr = true;
+          }
+          for (let k = i; k < j; k++) {
+            const sp = state.charSpans[k];
+            if (!sp) continue;
+            sp.classList.remove("correct", "incorrect", "is-next");
+            sp.classList.add(anyErr ? "incorrect" : "is-next");
+          }
+        } else if (typedLen >= j && j - i > 1) {
+          // Fully typed multi-char syllable: restore exact correct/incorrect color
+          let anyErr = false;
+          for (let k = i; k < j; k++) {
+            if (typed[k] !== text[k]) anyErr = true;
+          }
+          for (let k = i; k < j; k++) {
+            const sp = state.charSpans[k];
+            if (!sp) continue;
+            sp.classList.remove("is-next", "correct", "incorrect");
+            sp.classList.add(anyErr ? "incorrect" : "correct");
+          }
+        }
+        i = j;
+      }
+    }
+
+    // Update truthful live typed echo for current word on complex scripts
+    if (el.liveTypedEcho) {
+      if (!isComplexScript) {
+        el.liveTypedEcho.hidden = true;
+      } else {
+        el.liveTypedEcho.hidden = false;
+        // Slice current word typed characters since the last space/newline
+        let wordStart = typedLen;
+        while (wordStart > 0 && text[wordStart - 1] !== " " && text[wordStart - 1] !== "\n") wordStart--;
+        const typedSlice = typed.slice(wordStart, typedLen);
+        const targetSlice = text.slice(wordStart, typedLen);
+        const hasErr = typedSlice !== targetSlice;
+        el.liveTypedEcho.innerHTML = typedSlice
+          ? `<span>You typed:</span><strong class="${hasErr ? "has-err" : ""}">${esc(typedSlice)}</strong>`
+          : `<span>You typed:</span><strong style="color:var(--text-dim);font-size:0.88rem">(waiting for first key...)</strong>`;
+      }
+    }
+  }
+
   function updateNextKeyStrip() {
     if (!el.nextKeyStrip || !state.session || state.session.status === "finished") return;
     const text = state.session.targetText;
@@ -992,6 +1058,7 @@
       state._lastNextSpan = nextSpan;
     }
 
+    syncIndicClusterVisuals();
     updateNextKeyStrip();
   }
 
