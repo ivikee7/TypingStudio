@@ -1,0 +1,393 @@
+/* TypingStudio — Native Visual Keyboard Layouts for All 30 World Languages */
+window.KP = window.KP || {};
+
+KP.KBLayouts = (function () {
+  // Base ANSI code skeleton matching KP.DATA.KEYBOARD_ROWS (only character keys mapped per language)
+  const ROW1_CODES = ["Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7","Digit8","Digit9","Digit0","Minus","Equal"];
+  const ROW2_CODES = ["KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY","KeyU","KeyI","KeyO","KeyP","BracketLeft","BracketRight","Backslash"];
+  const ROW3_CODES = ["KeyA","KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK","KeyL","Semicolon","Quote"];
+  const ROW4_CODES = ["KeyZ","KeyX","KeyC","KeyV","KeyB","KeyN","KeyM","Comma","Period","Slash"];
+
+  function mapStrings(r2, r2s, r3, r3s, r4, r4s, extra = {}) {
+    const m = Object.assign({}, extra);
+    const apply = (codes, base, shift) => {
+      const bArr = Array.isArray(base) ? base : [...(base || "")];
+      const sArr = Array.isArray(shift) ? shift : [...(shift || "")];
+      codes.forEach((code, i) => {
+        if (bArr[i] !== undefined) {
+          m[code] = { label: bArr[i], shift: sArr[i] || "", key: bArr[i] };
+        }
+      });
+    };
+    if (r2) apply(ROW2_CODES, r2, r2s);
+    if (r3) apply(ROW3_CODES, r3, r3s);
+    if (r4) apply(ROW4_CODES, r4, r4s);
+    return m;
+  }
+
+  // Official & Standard Native Keyboard Layouts
+  const LAYOUTS = {
+    en: { name: "US QWERTY", map: {} },
+
+    // Official Hindi InScript (SSC CGL / CHSL / CPCT / Railway standard)
+    hi: {
+      name: "Hindi InScript",
+      map: mapStrings(
+        ["ौ","ै","ा","ी","ू","ब","ह","ग","द","ज","ड","़","ॉ"],
+        ["औ","ऐ","आ","ई","ऊ","भ","ङ","घ","ध","झ","ढ","ञ","ऑ"],
+        ["ो","े","्","ि","ु","प","र","क","त","च","ट"],
+        ["ओ","ए","अ","इ","उ","फ","ऱ","ख","थ","छ","ठ"],
+        ["ॉ","ं","म","न","व","ल","स",",",".","य"],
+        ["ऑ","ँ","ण","ऩ","ऴ","ळ","श","ष","।","य़"]
+      )
+    },
+
+    // Marathi InScript
+    mr: {
+      name: "Marathi InScript",
+      map: mapStrings(
+        ["ौ","ै","ा","ी","ू","ब","ह","ग","द","ज","ड","़","ॉ"],
+        ["औ","ऐ","आ","ई","ऊ","भ","ङ","घ","ध","झ","ढ","ञ","ऑ"],
+        ["ो","े","्","ि","ु","प","र","क","त","च","ट"],
+        ["ओ","ए","अ","इ","उ","फ","ऱ","ख","थ","छ","ठ"],
+        ["ॉ","ं","म","न","व","ल","स",",",".","य"],
+        ["ऑ","ँ","ण","ऩ","ळ","ळ","श","ष","।","य़"]
+      )
+    },
+
+    // Bengali InScript
+    bn: {
+      name: "Bengali InScript",
+      map: mapStrings(
+        ["ৌ","ৈ","া","ী","ূ","ব","হ","গ","দ","জ","ড","়",""],
+        ["ঔ","ঐ","আ","ঈ","ঊ","ভ","ঙ","ঘ","ধ","ঝ","ঢ","ঞ",""],
+        ["ো","ে","্","ি","ু","প","র","ক","ত","চ","ট"],
+        ["ও","এ","অ","ই","উ","ফ","ৎ","খ","থ","ছ","ঠ"],
+        ["","ং","ম","ন","ব","ল","স",",",".","য"],
+        ["","ঁ","ণ","","","ळ","শ","ষ","।","য়"]
+      )
+    },
+
+    // Tamil InScript
+    ta: {
+      name: "Tamil InScript",
+      map: mapStrings(
+        ["ௌ","ை","ா","ீ","ூ","ப","ஹ","க","த","ஜ","ட","ழ",""],
+        ["ஔ","ஐ","ஆ","ஈ","ஊ","","ங","","","ஞ","","ற",""],
+        ["ோ","ே","்","ி","ு","ப","ர","க","த","ச","ட"],
+        ["ஓ","ஏ","அ","இ","உ","ண","ற","","","ள","ன"],
+        ["ெ","ம","ம","ன","வ","ல","ஸ",",",".","ய"],
+        ["எ","","ண","","","ழ","ஶ","ஷ",".",""]
+      )
+    },
+
+    // Telugu InScript
+    te: {
+      name: "Telugu InScript",
+      map: mapStrings(
+        ["ౌ","ై","ా","ీ","ూ","బ","హ","గ","ద","జ","డ","़",""],
+        ["ఔ","ఐ","ఆ","ఈ","ఊ","భ","ఙ","ఘ","ధ","ఝ","ఢ","ఞ",""],
+        ["ో","ే","్","ి","ు","ప","ర","క","త","చ","ట"],
+        ["ఓ","ఏ","అ","ఇ","ఉ","ఫ","ఱ","ఖ","థ","ఛ","ఠ"],
+        ["ె","ం","మ","న","వ","ల","స",",",".","య"],
+        ["ఎ","ఁ","ణ","","","ళ","శ","ష",".",""]
+      )
+    },
+
+    // Gujarati InScript
+    gu: {
+      name: "Gujarati InScript",
+      map: mapStrings(
+        ["ૌ","ૈ","ા","ી","ૂ","બ","હ","ગ","દ","જ","ડ","़","ૉ"],
+        ["ઔ","ઐ","આ","ઈ","ઊ","ભ","ઙ","ઘ","ધ","ઝ","ઢ","ઞ","ઑ"],
+        ["ો","ે","્","િ","ુ","પ","ર","ક","ત","ચ","ટ"],
+        ["ઓ","એ","અ","ઇ","ઉ","ફ","","ખ","થ","છ","ઠ"],
+        ["ૅ","ં","મ","ન","વ","લ","સ",",",".","ય"],
+        ["ઍ","ઁ","ણ","","","ળ","શ","ષ",".",""]
+      )
+    },
+
+    // Arabic 101 (RTL)
+    ar: {
+      name: "Arabic 101",
+      map: mapStrings(
+        "ضصثقفغعهخحجد\\",
+        "ًٌَُلإإ‘÷×؛<>",
+        "شسيبلاتنمكط",
+        "ٍِ][لأأـ،/:\"",
+        "ئءؤرلاىةوزظ",
+        "~ْ}{لآآ’,.؟"
+      )
+    },
+
+    // Urdu Phonetic / Standard (RTL)
+    ur: {
+      name: "Urdu Standard",
+      map: mapStrings(
+        "ضصثقفغعهخحجد\\",
+        "ًٌَُ؛‘÷×؛<>",
+        "شسیبلاتنمکط",
+        "ٍِ][پگـ،/:\"",
+        "ئءؤرلایۃوزظ",
+        "~ْ}{ژڈٹ’,.؟"
+      )
+    },
+
+    // Persian (Farsi) (RTL)
+    fa: {
+      name: "Persian Standard",
+      map: mapStrings(
+        "ضصثقفغعهخحجچپ",
+        "ًٌٍَُِّْ][}{|",
+        "شسیبلاتنمکگ",
+        "ؤئيإأآة»«:\"",
+        "ظطزرذدئو./",
+        "كٓژٰ‌ء،؛؟"
+      )
+    },
+
+    // Hebrew SI-1452 (RTL)
+    he: {
+      name: "Hebrew SI-1452",
+      map: mapStrings(
+        "/'קראטוןםפ][\\",
+        "QWERTYUIOP{}|",
+        "שדגכעיחלךף,",
+        "ASDFGHJKL:\"",
+        "זסבהנמצתץ.",
+        "ZXCVBNM<>?"
+      )
+    },
+
+    // Russian ЙЦУКЕН
+    ru: {
+      name: "Russian ЙЦУКЕН",
+      map: mapStrings(
+        "йцукенгшщзхъ\\",
+        "ЙЦУКЕНГШЩЗХЪ/",
+        "фывапролджэ",
+        "ФЫВАПРОЛДЖЭ",
+        "ячсмитьбю.",
+        "ЯЧСМИТЬБЮ,"
+      )
+    },
+
+    // Ukrainian ЙЦУКЕН
+    uk: {
+      name: "Ukrainian ЙЦУКЕН",
+      map: mapStrings(
+        "йцукенгшщзхї\\",
+        "ЙЦУКЕНГШЩЗХЇ/",
+        "фівапролджє",
+        "ФІВАПРОЛДЖЄ",
+        "ячсмитьбю.",
+        "ЯЧСМИТЬБЮ,"
+      )
+    },
+
+    // Greek
+    el: {
+      name: "Greek Standard",
+      map: mapStrings(
+        ";ςερτυθιοπ[]\\",
+        ":΅ΕΡΤΥΘΙΟΠ{}|",
+        "ασδφγηξκλ΄'",
+        "ΑΣΔΦΓΗΞΚΛ¨\"",
+        "ζχψωβνμ,./",
+        "ΖΧΨΩΒΝΜ<>?"
+      )
+    },
+
+    // Korean 2-Set (Dubeolsik)
+    ko: {
+      name: "Korean 2-Set",
+      map: mapStrings(
+        "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ[]\\",
+        "ㅃㅉㄸㄲㅆㅛㅕㅑㅒㅖ{}|",
+        "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ;'",
+        "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ:\"",
+        "ㅋㅌㅊㅍㅠㅜㅡ,./",
+        "ㅋㅌㅊㅍㅠㅜㅡ<>?"
+      )
+    },
+
+    // Thai Kedmanee
+    th: {
+      name: "Thai Kedmanee",
+      map: mapStrings(
+        "ๆไำพะัีรนยบลฃ",
+        "๐\"ฎฑธํ๊ณฯญฐ,ฅ",
+        "ฟหกดเ้่าสวง",
+        "ฤฆฏโฌ็๋ษศซ.",
+        "ผปแอิืทมใฝ",
+        "()ฉฮฺ์?ฒฬฦ"
+      )
+    },
+
+    // French AZERTY
+    fr: {
+      name: "French AZERTY",
+      map: mapStrings(
+        "azertyuiop^$*",
+        "AZERTYUIOP¨£µ",
+        "qsdfghjklmù",
+        "QSDFGHJKLM%",
+        "wxcvbn,;:!",
+        "WXCVBN?./§"
+      )
+    },
+
+    // German QWERTZ
+    de: {
+      name: "German QWERTZ",
+      map: mapStrings(
+        "qwertzuiopü+#",
+        "QWERTZUIOPÜ*'",
+        "asdfghjklöä",
+        "ASDFGHJKLÖÄ",
+        "yxcvbnm,.-",
+        "YXCVBNM;:_"
+      )
+    },
+
+    // Spanish
+    es: {
+      name: "Spanish ISO",
+      map: mapStrings(
+        "qwertyuiop`+ç",
+        "QWERTYUIOP^*Ç",
+        "asdfghjklñ´",
+        "ASDFGHJKLÑ¨",
+        "zxcvbnm,.-",
+        "ZXCVBNM;:_"
+      )
+    },
+
+    // Portuguese
+    pt: {
+      name: "Portuguese",
+      map: mapStrings(
+        "qwertyuiop´[\\",
+        "QWERTYUIOP`{|",
+        "asdfghjklç~",
+        "ASDFGHJKLÇ^",
+        "zxcvbnm,.;",
+        "ZXCVBNM<>:"
+      )
+    },
+
+    // Italian
+    it: {
+      name: "Italian",
+      map: mapStrings(
+        "qwertyuiopè+ù",
+        "QWERTYUIOPé*§",
+        "asdfghjklòà",
+        "ASDFGHJKLç°",
+        "zxcvbnm,.-",
+        "ZXCVBNM;:_"
+      )
+    },
+
+    // Turkish Q
+    tr: {
+      name: "Turkish Q",
+      map: mapStrings(
+        "qwertyuıopğü,",
+        "QWERTYUIOPĞÜ;",
+        "asdfghjklşi",
+        "ASDFGHJKLŞİ",
+        "zxcvbnmöç.",
+        "ZXCVBNMÖÇ:"
+      )
+    },
+
+    // Polish Programmers
+    pl: {
+      name: "Polish (AltGr)",
+      map: {
+        KeyA: { label: "a", shift: "ą", key: "a" },
+        KeyE: { label: "e", shift: "ę", key: "e" },
+        KeyL: { label: "l", shift: "ł", key: "l" },
+        KeyN: { label: "n", shift: "ń", key: "n" },
+        KeyO: { label: "o", shift: "ó", key: "o" },
+        KeyS: { label: "s", shift: "ś", key: "s" },
+        KeyZ: { label: "z", shift: "ż", key: "z" },
+        KeyX: { label: "x", shift: "ź", key: "x" },
+        KeyC: { label: "c", shift: "ć", key: "c" }
+      }
+    },
+
+    // Swedish
+    sv: {
+      name: "Swedish",
+      map: mapStrings(
+        "qwertyuiopå¨'",
+        "QWERTYUIOPÅ^*",
+        "asdfghjklöä",
+        "ASDFGHJKLÖÄ",
+        "zxcvbnm,.-",
+        "ZXCVBNM;:_"
+      )
+    },
+
+    // Vietnamese Telex hint
+    vi: { name: "Vietnamese (Telex)", map: {} },
+    // Chinese Pinyin / Japanese Romaji (typed phonetically on QWERTY)
+    zh: { name: "Chinese (Pinyin IME)", map: {} },
+    ja: { name: "Japanese (Romaji IME)", map: {} },
+    id: { name: "Indonesian QWERTY", map: {} },
+    sw: { name: "Swahili QWERTY", map: {} },
+    nl: { name: "Dutch QWERTY", map: {} }
+  };
+
+  function getLayout(langCode) {
+    return LAYOUTS[langCode] || LAYOUTS.en;
+  }
+
+  // Return full 5-row keyboard definitions for the given language code
+  function getRowsForLanguage(langCode) {
+    const layout = getLayout(langCode);
+    const map = layout.map || {};
+    return KP.DATA.KEYBOARD_ROWS.map((row) =>
+      row.map((def) => {
+        const override = map[def.code];
+        if (!override) return def;
+        return Object.assign({}, def, {
+          label: override.label,
+          shift: override.shift || "",
+          key: override.key
+        });
+      })
+    );
+  }
+
+  // Build dynamic character -> { code, shift, finger } lookup for the active language
+  function buildCharMap(rows) {
+    const charMap = {};
+    rows.forEach((row) => {
+      row.forEach((def) => {
+        if (def.key && def.key.length > 0 && def.key !== "Control" && def.key !== "Meta" && def.key !== "Alt" && def.key !== "Fn" && def.key !== "Tab" && def.key !== "CapsLock" && def.key !== "Backspace" && def.key !== "ShiftLeft" && def.key !== "ShiftRight") {
+          charMap[def.key] = { base: def.key, shift: false, code: def.code, finger: def.finger };
+          if (/^[a-z]$/.test(def.key)) {
+            charMap[def.key.toUpperCase()] = { base: def.key, shift: true, code: def.code, finger: def.finger };
+          }
+          if (def.key.length === 1 && def.key.toUpperCase() !== def.key) {
+            charMap[def.key.toUpperCase()] = { base: def.key, shift: true, code: def.code, finger: def.finger };
+          }
+        }
+        if (def.shift) {
+          charMap[def.shift] = { base: def.key, shift: true, code: def.code, finger: def.finger };
+        }
+      });
+    });
+    return charMap;
+  }
+
+  return {
+    LAYOUTS,
+    getLayout,
+    getRowsForLanguage,
+    buildCharMap
+  };
+})();

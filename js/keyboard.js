@@ -2,13 +2,24 @@
 window.KP = window.KP || {};
 
 KP.Keyboard = (function () {
+  let activeCharMap = KP.DATA.CHAR_TO_KEY_INFO;
+  let activeLayoutName = "US QWERTY";
+
   function render(container, options = {}) {
     if (!container) return;
-    const { fingerColors = true, heatmap = false, keyStats = {} } = options;
+    const { fingerColors = true, heatmap = false, keyStats = {}, langCode = null } = options;
+
+    const code = langCode || (window.KP && KP.Languages ? KP.Languages.getActiveCode() : "en");
+    const hasNative = window.KP && KP.KBLayouts;
+    const rows = hasNative ? KP.KBLayouts.getRowsForLanguage(code) : KP.DATA.KEYBOARD_ROWS;
+    if (hasNative && !heatmap) {
+      activeCharMap = Object.assign({}, KP.DATA.CHAR_TO_KEY_INFO, KP.KBLayouts.buildCharMap(rows));
+      activeLayoutName = KP.KBLayouts.getLayout(code).name;
+    }
 
     container.className = "vk-board" + (fingerColors && !heatmap ? " vk-fingers" : "") + (heatmap ? " vk-heatmap" : "");
 
-    const rowsHtml = KP.DATA.KEYBOARD_ROWS.map((row) => {
+    const rowsHtml = rows.map((row) => {
       const keysHtml = row
         .map((def) => {
           const style = def.width ? `style="flex:${def.width}"` : "";
@@ -123,11 +134,19 @@ KP.Keyboard = (function () {
     let shiftFinger = null;
     let shiftTarget = null;
 
+    const lookupCharInfo = (ch) => {
+      if (!ch) return null;
+      if (activeCharMap[ch]) return activeCharMap[ch];
+      const first = Array.from(ch)[0];
+      if (first && activeCharMap[first]) return activeCharMap[first];
+      return KP.DATA.CHAR_TO_KEY_INFO[ch] || null;
+    };
+
     if (nextChar === "\n") {
       activeFinger = "rp";
       activeTarget = keyCenter("Enter");
     } else if (nextChar) {
-      const info = KP.DATA.CHAR_TO_KEY_INFO[nextChar];
+      const info = lookupCharInfo(nextChar);
       if (info) {
         activeTarget = keyCenter(info.code);
         if (info.finger === "th") {
@@ -269,9 +288,19 @@ KP.Keyboard = (function () {
       return;
     }
 
-    const info = KP.DATA.CHAR_TO_KEY_INFO[nextChar];
+    const lookupCharInfo = (ch) => {
+      if (!ch) return null;
+      if (activeCharMap[ch]) return activeCharMap[ch];
+      const first = Array.from(ch)[0];
+      if (first && activeCharMap[first]) return activeCharMap[first];
+      return KP.DATA.CHAR_TO_KEY_INFO[ch] || null;
+    };
+
+    const info = lookupCharInfo(nextChar);
     if (!info) {
-      if (fingerHintEl) fingerHintEl.textContent = `Next: ${nextChar}`;
+      if (fingerHintEl) {
+        fingerHintEl.innerHTML = `Next: <span class="hint-chip">${nextChar}</span> <span class="hint-cue">· ${activeLayoutName}</span>`;
+      }
       renderHandOverlay(container, handOverlayEl, null, showOverlay);
       return;
     }
@@ -306,7 +335,7 @@ KP.Keyboard = (function () {
 
     const fgCls = FINGER_COLOR_CLASS[info.finger] || "";
     if (fingerHintEl) {
-      fingerHintEl.innerHTML = `Next: <span class="hint-chip ${fgCls}">${niceChar === " " ? "Space" : niceChar}</span> <span class="hint-finger ${fgCls}">${fName}${shiftText}</span>${rowCue ? ` <span class="hint-cue">· ${rowCue}</span>` : ""}`;
+      fingerHintEl.innerHTML = `Next: <span class="hint-chip ${fgCls}">${niceChar === " " ? "Space" : niceChar}</span> <span class="hint-finger ${fgCls}">${fName}${shiftText}</span>${rowCue ? ` <span class="hint-cue">· ${rowCue}</span>` : ""} <span class="hint-cue">(${activeLayoutName})</span>`;
     }
 
     renderHandOverlay(container, handOverlayEl, nextChar, showOverlay);

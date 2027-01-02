@@ -178,8 +178,7 @@
     document.body.classList.toggle("zen-mode", !!s.zenMode);
     document.body.classList.toggle("hide-live-wpm", !s.showLiveWpm);
 
-    const curNonLatin = state.session && /[^\x00-\x7F\u00C0-\u024F]/.test(String(state.session.targetText || "").slice(0, 120));
-    el.vkSection.hidden = !s.showKeyboard || curNonLatin;
+    el.vkSection.hidden = !s.showKeyboard;
     el.fingerColorsToggle.checked = !!s.fingerColors;
     el.handGuideToggle.checked = !!s.showHandGuide;
     el.vkStage.classList.toggle("no-hands", !s.showHandGuide);
@@ -395,7 +394,7 @@
     el.finishNowBtn.hidden = true;
     el.quoteAuthor.hidden = true;
 
-    applyScriptDirection(text);
+    applyScriptDirection(text, preset.lang);
     renderTargetText();
     updateHUD(0);
     el.progressFill.style.width = "0%";
@@ -404,18 +403,27 @@
     requestAnimationFrame(() => {
       updateCaret(false);
       updateActiveWordHighlight();
+      KP.Keyboard.highlightNext(el.virtualKeyboard, text.trim()[0], el.fingerHint, el.handOverlay, state.settings.showHandGuide);
     });
   }
 
-  function applyScriptDirection(text) {
+  function applyScriptDirection(text, overrideLangCode = null) {
     const activeLang = window.KP && KP.Languages ? KP.Languages.getActive() : { code: "en", dir: "ltr" };
+    const effectiveCode = overrideLangCode || activeLang.code;
     const dir = window.KP && KP.Languages ? KP.Languages.detectDir(text, activeLang.dir) : "ltr";
     el.typingStage.setAttribute("dir", dir);
     el.replayOutput.setAttribute("dir", dir);
     const nonLatin = /[^\x00-\x7F\u00C0-\u024F]/.test(String(text || "").slice(0, 120));
     el.typingStage.classList.toggle("is-non-latin", nonLatin);
-    // Keep English QWERTY keyboard hidden during non-Latin scripts to avoid misleading keys
-    el.vkSection.hidden = !state.settings.showKeyboard || nonLatin;
+    // Always show the native visual keyboard whenever showKeyboard is enabled (all 30 languages!)
+    el.vkSection.hidden = !state.settings.showKeyboard;
+    if (window.KP && KP.Keyboard) {
+      KP.Keyboard.render(el.virtualKeyboard, {
+        fingerColors: state.settings.fingerColors,
+        heatmap: false,
+        langCode: effectiveCode
+      });
+    }
   }
 
   /* -------------------- Session Builder -------------------- */
@@ -1967,6 +1975,7 @@
         $("langBtnLabel").textContent = active.code.toUpperCase();
         langModal.hidden = true;
         showToast(`Language switched to ${active.native} (${active.name})`);
+        KP.Keyboard.render(el.virtualKeyboard, { fingerColors: state.settings.fingerColors, heatmap: false, langCode: active.code });
         if (state.view === "test") startNewSession(false);
         else if (state.view === "exams") KP.Exams?.renderView($("viewExams"), { onStart: (preset) => startExamSession(preset) });
       }
