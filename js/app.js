@@ -208,7 +208,11 @@
       s.paceMode === "off" ? "off" : s.paceMode === "pb" ? "PB ghost" : `${s.paceWpm} wpm`;
     el.botSpeedSelect.value = String(s.botWpm || 55);
 
-    KP.Keyboard.render(el.virtualKeyboard, { fingerColors: s.fingerColors, heatmap: false });
+    KP.Keyboard.render(el.virtualKeyboard, {
+      fingerColors: s.fingerColors,
+      heatmap: false,
+      langCode: getEffectiveLayoutCode()
+    });
     requestAnimationFrame(() => {
       if (state.session) {
         KP.Keyboard.highlightNext(
@@ -407,9 +411,17 @@
     });
   }
 
+  function getEffectiveLayoutCode(overrideLangCode = null) {
+    if (state.settings.keyboardLayout && state.settings.keyboardLayout !== "auto") {
+      return state.settings.keyboardLayout;
+    }
+    if (overrideLangCode) return overrideLangCode;
+    return window.KP && KP.Languages ? KP.Languages.getActiveCode() : "en";
+  }
+
   function applyScriptDirection(text, overrideLangCode = null) {
     const activeLang = window.KP && KP.Languages ? KP.Languages.getActive() : { code: "en", dir: "ltr" };
-    const effectiveCode = overrideLangCode || activeLang.code;
+    const effectiveCode = getEffectiveLayoutCode(overrideLangCode || activeLang.code);
     const dir = window.KP && KP.Languages ? KP.Languages.detectDir(text, activeLang.dir) : "ltr";
     el.typingStage.setAttribute("dir", dir);
     el.replayOutput.setAttribute("dir", dir);
@@ -1763,6 +1775,22 @@
     ).join("");
 
     $("setFontFamily").value = s.fontFamily;
+    if (window.KP && KP.Languages) {
+      $("setLanguage").innerHTML = KP.Languages.LIST.map(
+        (l) => `<option value="${l.code}">${esc(l.native)} (${esc(l.name)})</option>`
+      ).join("");
+      $("setLanguage").value = KP.Languages.getActiveCode();
+    }
+    if (window.KP && KP.KBLayouts) {
+      $("setKeyboardLayout").innerHTML = KP.KBLayouts.getAllLayoutOptions()
+        .map(
+          (g) => `<optgroup label="${esc(g.label)}">${g.items
+            .map((it) => `<option value="${it.id}">${esc(it.name)}</option>`)
+            .join("")}</optgroup>`
+        )
+        .join("");
+      $("setKeyboardLayout").value = s.keyboardLayout || "auto";
+    }
     $("setFontSize").value = s.fontSize;
     $("setCaretStyle").value = s.caretStyle;
     $("setSmoothCaret").checked = !!s.smoothCaret;
@@ -1804,6 +1832,7 @@
       { label: "Live Test — Code (Python)", tag: "mode", run: () => { state.mode = "code"; updateSetting({ codeLang: "python" }); switchView("test"); } },
       { label: "Open Bot Race", tag: "view", run: () => switchView("race") },
       { label: "Open Competitive Exam Simulator (SSC / RRB / Civil / IELTS)", tag: "view", run: () => switchView("exams") },
+      { label: "Change Keyboard Layout (QWERTY, Dvorak, Colemak, InScript, Remington...)", tag: "layout", run: () => { openSettings(); setTimeout(() => $("setKeyboardLayout").focus(), 40); } },
       { label: "Change Typing Language (30+ World Languages)", tag: "lang", run: () => $("langBtn").click() },
       { label: "Open Practice Studio", tag: "view", run: () => switchView("practice") },
       { label: "Live Wikipedia Article (Fresh Reading)", tag: "live", run: () => launchLiveWiki() },
@@ -1975,7 +2004,7 @@
         $("langBtnLabel").textContent = active.code.toUpperCase();
         langModal.hidden = true;
         showToast(`Language switched to ${active.native} (${active.name})`);
-        KP.Keyboard.render(el.virtualKeyboard, { fingerColors: state.settings.fingerColors, heatmap: false, langCode: active.code });
+        KP.Keyboard.render(el.virtualKeyboard, { fingerColors: state.settings.fingerColors, heatmap: false, langCode: getEffectiveLayoutCode(active.code) });
         if (state.view === "test") startNewSession(false);
         else if (state.view === "exams") KP.Exams?.renderView($("viewExams"), { onStart: (preset) => startExamSession(preset) });
       }
@@ -2494,6 +2523,21 @@
     });
 
     $("setFontFamily").addEventListener("change", (e) => updateSetting({ fontFamily: e.target.value }));
+    $("setLanguage").addEventListener("change", (e) => {
+      if (!KP.Languages) return;
+      KP.Languages.setActiveCode(e.target.value);
+      const active = KP.Languages.getActive();
+      $("langBtnLabel").textContent = active.code.toUpperCase();
+      applySettings();
+      if (state.view === "test") startNewSession(false);
+      else if (state.view === "exams") KP.Exams?.renderView($("viewExams"), { onStart: (preset) => startExamSession(preset) });
+      showToast(`Language: ${active.native} (${active.name})`);
+    });
+    $("setKeyboardLayout").addEventListener("change", (e) => {
+      updateSetting({ keyboardLayout: e.target.value });
+      const label = e.target.value === "auto" ? "Auto (Match Language)" : (KP.KBLayouts?.getLayout(e.target.value)?.name || e.target.value);
+      showToast(`Keyboard layout: ${label}`);
+    });
     $("setFontSize").addEventListener("change", (e) => updateSetting({ fontSize: e.target.value }));
     $("setCaretStyle").addEventListener("change", (e) => updateSetting({ caretStyle: e.target.value }));
     $("setSmoothCaret").addEventListener("change", (e) => updateSetting({ smoothCaret: e.target.checked }));

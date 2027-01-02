@@ -23,6 +23,7 @@ KP.Storage = (function () {
     caretStyle: "bar",
     smoothCaret: true,
     showKeyboard: true,
+    keyboardLayout: "auto", // auto | en | dvorak | colemak | colemak-dh | workman | hi | hi-remington | fr | de | ar | ru | ...
     fingerColors: true,
     showHandGuide: true,
     focusMode: false,

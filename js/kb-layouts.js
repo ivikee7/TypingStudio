@@ -331,6 +331,84 @@ KP.KBLayouts = (function () {
       )
     },
 
+    // Turkish F (official Turkish competition layout)
+    "tr-f": {
+      name: "Turkish F",
+      map: mapStrings(
+        "fgğıodrnhpqwx",
+        "FGĞIODRNHPQWX",
+        "uieaütkmlyş",
+        "UİEAÜTKMLYŞ",
+        "jövcçzsb.,",
+        "JÖVCÇZSB:;"
+      )
+    },
+
+    // Dvorak (Ergonomic)
+    dvorak: {
+      name: "Dvorak (Ergonomic)",
+      map: mapStrings(
+        "',.pyfgcrl/=\\",
+        "\"<>PYFGCRL?+|",
+        "aoeuidhtns-",
+        "AOEUIDHTNS_",
+        ";qjkxbmwvz",
+        ":QJKXBMWVZ"
+      )
+    },
+
+    // Colemak (Ergonomic)
+    colemak: {
+      name: "Colemak (Ergonomic)",
+      map: mapStrings(
+        "qwfpgjluy;[]\\",
+        "QWFPGJLUY:{}|",
+        "arstdhneio'",
+        "ARSTDHNEIO\"",
+        "zxcvbkm,./",
+        "ZXCVBKM<>?"
+      )
+    },
+
+    // Colemak-DH (Mod-DH Ergonomic)
+    "colemak-dh": {
+      name: "Colemak-DH (Ergonomic)",
+      map: mapStrings(
+        "qwfpbjluy;[]\\",
+        "QWFPBJLUY:{}|",
+        "arstgmneio'",
+        "ARSTGMNEIO\"",
+        "zxcdvkh,./",
+        "ZXCDVKH<>?"
+      )
+    },
+
+    // Workman (Ergonomic)
+    workman: {
+      name: "Workman (Ergonomic)",
+      map: mapStrings(
+        "qdrwbjfup;[]\\",
+        "QDRWBJFUP:{}|",
+        "ashtgyneoi'",
+        "ASHTGYNEOI\"",
+        "zxmcvkl,./",
+        "ZXMCVKL<>?"
+      )
+    },
+
+    // Hindi Remington / Kruti Dev (Popular SSC/CPCT/State PSC exam layout)
+    "hi-remington": {
+      name: "Hindi Remington (Kruti Dev)",
+      map: mapStrings(
+        ["ु","ू","म","त","ज","ल","न","प","व","च","ख",",","़"],
+        ["्","ः","ॅ","त्","ज्","ल्","न्","प्","व्","च्","क्ष","द्व","ॉ"],
+        ["ं","े","क","ि","ह","ी","र","ा","स","य","श"],
+        ["ं","ै","क्","थ","भ","ी","श्र","ा","स्","रू","श्"],
+        ["्र","ग","ब","अ","इ","द","उ","ए","ण","ध"],
+        ["र्","घ","ब्","ट","ठ","ड","ढ","झ","ङ","ध्"]
+      )
+    },
+
     // Vietnamese Telex hint
     vi: { name: "Vietnamese (Telex)", map: {} },
     // Chinese Pinyin / Japanese Romaji (typed phonetically on QWERTY)
@@ -384,10 +462,34 @@ KP.KBLayouts = (function () {
     return charMap;
   }
 
+  function getAllLayoutOptions() {
+    const groups = [
+      { label: "Auto", items: [{ id: "auto", name: "Auto (Match Active Language)" }] },
+      {
+        label: "English & Ergonomic",
+        items: ["en", "dvorak", "colemak", "colemak-dh", "workman"].map((id) => ({ id, name: LAYOUTS[id].name }))
+      },
+      {
+        label: "European & Latin",
+        items: ["fr", "de", "es", "pt", "it", "tr", "tr-f", "pl", "sv", "nl", "id", "sw", "vi"].map((id) => ({ id, name: LAYOUTS[id].name }))
+      },
+      {
+        label: "Indian / Indic (Exam Layouts)",
+        items: ["hi", "hi-remington", "mr", "bn", "ta", "te", "gu"].map((id) => ({ id, name: LAYOUTS[id].name }))
+      },
+      {
+        label: "RTL, Cyrillic, Greek & Asian",
+        items: ["ar", "ur", "fa", "he", "ru", "uk", "el", "ko", "th", "zh", "ja"].map((id) => ({ id, name: LAYOUTS[id].name }))
+      }
+    ];
+    return groups;
+  }
+
   return {
     LAYOUTS,
     getLayout,
     getRowsForLanguage,
-    buildCharMap
+    buildCharMap,
+    getAllLayoutOptions
   };
 })();
