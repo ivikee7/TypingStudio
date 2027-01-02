@@ -193,17 +193,17 @@ KP.Keyboard = (function () {
       const d = [
         `M ${kLx.toFixed(1)} ${kLy.toFixed(1)}`,
         `Q ${(mx + nx * hw).toFixed(1)} ${(my + ny * hw).toFixed(1)} ${tLx.toFixed(1)} ${tLy.toFixed(1)}`,
-        `A ${tipR.toFixed(1)} ${tipR.toFixed(1)} 0 0 1 ${tRx.toFixed(1)} ${tRy.toFixed(1)}`,
+        `A ${tipR.toFixed(1)} ${tipR.toFixed(1)} 0 0 0 ${tRx.toFixed(1)} ${tRy.toFixed(1)}`,
         `Q ${(mx - nx * hw).toFixed(1)} ${(my - ny * hw).toFixed(1)} ${kRx.toFixed(1)} ${kRy.toFixed(1)}`
       ].join(" ");
 
-      // Subtle fingertip nail outline
+      // Subtle fingertip nail outline curving cleanly over the rounded tip
       const ux = dx / len;
       const uy = dy / len;
-      const nailX = tx - ux * (tipR * 0.25);
-      const nailY = ty - uy * (tipR * 0.25);
+      const nailX = tx + ux * (tipR * 0.08);
+      const nailY = ty + uy * (tipR * 0.08);
       const nR = tipR * 0.56;
-      const nailPath = `M ${(nailX + nx * nR).toFixed(1)} ${(nailY + ny * nR).toFixed(1)} A ${nR.toFixed(1)} ${nR.toFixed(1)} 0 0 1 ${(nailX - nx * nR).toFixed(1)} ${(nailY - ny * nR).toFixed(1)}`;
+      const nailPath = `M ${(nailX + nx * nR).toFixed(1)} ${(nailY + ny * nR).toFixed(1)} A ${nR.toFixed(1)} ${nR.toFixed(1)} 0 0 0 ${(nailX - nx * nR).toFixed(1)} ${(nailY - ny * nR).toFixed(1)}`;
 
       const isActive = mode === "active";
       const isShift = mode === "shift";

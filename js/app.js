@@ -178,7 +178,8 @@
     document.body.classList.toggle("zen-mode", !!s.zenMode);
     document.body.classList.toggle("hide-live-wpm", !s.showLiveWpm);
 
-    el.vkSection.hidden = !s.showKeyboard;
+    const curNonLatin = state.session && /[^\x00-\x7F\u00C0-\u024F]/.test(String(state.session.targetText || "").slice(0, 120));
+    el.vkSection.hidden = !s.showKeyboard || curNonLatin;
     el.fingerColorsToggle.checked = !!s.fingerColors;
     el.handGuideToggle.checked = !!s.showHandGuide;
     el.vkStage.classList.toggle("no-hands", !s.showHandGuide);

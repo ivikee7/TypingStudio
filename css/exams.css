@@ -146,6 +146,10 @@
   line-height: 1.9;
 }
 
+.typing-stage.is-non-latin .text-viewport {
+  height: calc(var(--typing-size) * 1.9 * 3);
+}
+
 @media (max-width: 960px) {
   .exam-builder-grid { grid-template-columns: repeat(3, 1fr); }
 }
