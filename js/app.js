@@ -79,6 +79,7 @@
     pauseOverlay: $("pauseOverlay"),
     capsWarning: $("capsWarning"),
     imeWarning: $("imeWarning"),
+    nextKeyStrip: $("nextKeyStrip"),
     quoteAuthor: $("quoteAuthor"),
     vkSection: $("vkSection"),
     vkStage: $("vkStage"),
@@ -897,27 +898,87 @@
     el.progressPace.style.left = `${pct}%`;
   }
 
+  function updateNextKeyStrip() {
+    if (!el.nextKeyStrip || !state.session || state.session.status === "finished") return;
+    const text = state.session.targetText;
+    const idx = state.session.typed.length;
+    const ch = text[idx];
+    if (!ch) {
+      el.nextKeyStrip.innerHTML = "";
+      return;
+    }
+
+    const niceChar = ch === " " ? "Space" : ch === "\n" ? "Enter" : ch;
+    const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang);
+    const info =
+      window.KP && KP.KBLayouts
+        ? KP.KBLayouts.buildCharMap(KP.KBLayouts.getRowsForLanguage(layoutCode))[ch] ||
+          KP.DATA.CHAR_TO_KEY_INFO[ch]
+        : KP.DATA.CHAR_TO_KEY_INFO[ch];
+
+    const physKey = info?.code
+      ? info.code.replace(/^Key/, "").replace(/^Digit/, "").replace("BracketLeft", "[").replace("BracketRight", "]").replace("Semicolon", ";").replace("Quote", "'").replace("Comma", ",").replace("Period", ".").replace("Slash", "/").replace("Minus", "-").replace("Equal", "=").replace("Backslash", "\\")
+      : "";
+    const fingerName = info?.finger ? KP.DATA.FINGER_NAMES[info.finger] || "" : "";
+    const shiftBadge = info?.shift ? `<span class="nks-shift">+ Shift</span>` : "";
+    const keyBadge = physKey ? `<span class="nks-key">Key: ${esc(physKey)}</span>` : "";
+
+    // Extract current word progress preview cleanly (shows exact character codepoint to type!)
+    let start = idx;
+    while (start > 0 && text[start - 1] !== " " && text[start - 1] !== "\n") start--;
+    let end = idx;
+    while (end < text.length && text[end] !== " " && text[end] !== "\n") end++;
+    const word = text.slice(start, end);
+    const isDevanagariOrIndic = /[\u0900-\u0DFF\u0E00-\u0E7F]/.test(ch);
+    const wordHint =
+      word && isDevanagariOrIndic
+        ? `<span class="nks-word">word: ${esc(word)}</span>`
+        : "";
+
+    el.nextKeyStrip.innerHTML = `
+      <span>Next:</span>
+      <span class="nks-char">${esc(niceChar)}</span>
+      ${shiftBadge}
+      ${keyBadge}
+      ${fingerName ? `<span>· ${esc(fingerName)}</span>` : ""}
+      ${wordHint}
+    `;
+  }
+
   function updateActiveWordHighlight() {
-    if (!state.session || !state.charSpans.length || state.session.mode === "code") return;
+    if (!state.session || !state.charSpans.length) return;
     const text = state.session.targetText;
     const pos = Math.min(state.session.typed.length, text.length - 1);
-    // Clear previous active word range quickly
+
+    // Clear previous active word & next-char marker quickly
     if (state._activeWordRange) {
       for (let i = state._activeWordRange[0]; i <= state._activeWordRange[1]; i++) {
-        state.charSpans[i]?.classList.remove("word-active");
+        state.charSpans[i]?.classList.remove("word-active", "is-next");
       }
     }
-    let start = pos;
-    while (start > 0 && text[start - 1] !== " " && text[start - 1] !== "\n") start--;
-    let end = pos;
-    while (end < text.length - 1 && text[end] !== " " && text[end] !== "\n") end++;
-    for (let i = start; i <= end; i++) {
-      const sp = state.charSpans[i];
-      if (sp && !sp.classList.contains("correct") && !sp.classList.contains("incorrect")) {
-        sp.classList.add("word-active");
+    if (state._lastNextSpan) state._lastNextSpan.classList.remove("is-next");
+
+    if (state.session.mode !== "code") {
+      let start = pos;
+      while (start > 0 && text[start - 1] !== " " && text[start - 1] !== "\n") start--;
+      let end = pos;
+      while (end < text.length - 1 && text[end] !== " " && text[end] !== "\n") end++;
+      for (let i = start; i <= end; i++) {
+        const sp = state.charSpans[i];
+        if (sp && !sp.classList.contains("correct") && !sp.classList.contains("incorrect")) {
+          sp.classList.add("word-active");
+        }
       }
+      state._activeWordRange = [start, end];
     }
-    state._activeWordRange = [start, end];
+
+    const nextSpan = state.charSpans[state.session.typed.length];
+    if (nextSpan) {
+      nextSpan.classList.add("is-next");
+      state._lastNextSpan = nextSpan;
+    }
+
+    updateNextKeyStrip();
   }
 
   /* -------------------- Bot Race -------------------- */
