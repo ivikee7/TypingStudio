@@ -44,6 +44,11 @@ KP.Keyboard = (function () {
           }
 
           const shiftSpan = def.shift ? `<span class="vk-shift">${def.shift}</span>` : "";
+          const physLabel =
+            !def.mod && code !== "en" && def.code
+              ? def.code.replace(/^Key/, "").replace(/^Digit/, "").replace("BracketLeft", "[").replace("BracketRight", "]").replace("Backslash", "\\").replace("Semicolon", ";").replace("Quote", "'").replace("Comma", ",").replace("Period", ".").replace("Slash", "/").replace("Minus", "-").replace("Equal", "=")
+              : "";
+          const physSpan = physLabel && physLabel.length === 1 ? `<span class="vk-phys">${physLabel}</span>` : "";
           const bump = def.bump ? `<span class="vk-bump" aria-hidden="true"></span>` : "";
           const classes = ["vk-key"];
           if (def.mod) classes.push("vk-mod");
@@ -53,6 +58,7 @@ KP.Keyboard = (function () {
           return `<div class="${classes.join(" ")}" data-code="${def.code}" data-key="${encodeURIComponent(def.key)}" ${style} ${heatAttr} ${heatTitle}>
             ${shiftSpan}
             <span class="vk-label">${def.label}</span>
+            ${physSpan}
             ${bump}
             ${heatSub}
           </div>`;

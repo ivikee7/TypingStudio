@@ -500,12 +500,57 @@ KP.KBLayouts = (function () {
     return override.key || override.label || rawKey;
   }
 
+  const MARK_NAMES = {
+    // Devanagari / Hindi / Marathi matras & signs
+    "\u094d": "Halant (half)",
+    "\u093e": "Aa matra",
+    "\u093f": "i matra",
+    "\u0940": "ee matra",
+    "\u0941": "u matra",
+    "\u0942": "oo matra",
+    "\u0943": "ri matra",
+    "\u0947": "e matra",
+    "\u0948": "ai matra",
+    "\u094b": "o matra",
+    "\u094c": "au matra",
+    "\u0949": "aw matra",
+    "\u0902": "Bindu (n)",
+    "\u0901": "Chandrabindu",
+    "\u0903": "Visarga (:)",
+    "\u093c": "Nukta",
+    // Bengali
+    "\u09cd": "Hasanta",
+    "\u09be": "Aa kar",
+    "\u09bf": "i kar",
+    "\u09c0": "ee kar",
+    "\u09c1": "u kar",
+    "\u09c2": "oo kar",
+    "\u09c7": "e kar",
+    "\u09c8": "oi kar",
+    "\u09cb": "o kar",
+    "\u09cc": "ou kar",
+    // Arabic / Urdu diacritics
+    "\u064e": "Fatha",
+    "\u064b": "Fathatan",
+    "\u064f": "Damma",
+    "\u064c": "Dammatan",
+    "\u0650": "Kasra",
+    "\u064d": "Kasratan",
+    "\u0652": "Sukun",
+    "\u0651": "Shadda"
+  };
+
+  function getMarkName(ch) {
+    return MARK_NAMES[ch] || "";
+  }
+
   return {
     LAYOUTS,
     getLayout,
     getRowsForLanguage,
     buildCharMap,
     getAllLayoutOptions,
-    mapKeyEvent
+    mapKeyEvent,
+    getMarkName
   };
 })();

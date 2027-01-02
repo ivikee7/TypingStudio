@@ -908,40 +908,54 @@
       return;
     }
 
-    const niceChar = ch === " " ? "Space" : ch === "\n" ? "Enter" : ch;
     const layoutCode = getEffectiveLayoutCode(state.activeExam?.lang);
-    const info =
+    const charMap =
       window.KP && KP.KBLayouts
-        ? KP.KBLayouts.buildCharMap(KP.KBLayouts.getRowsForLanguage(layoutCode))[ch] ||
-          KP.DATA.CHAR_TO_KEY_INFO[ch]
-        : KP.DATA.CHAR_TO_KEY_INFO[ch];
+        ? KP.KBLayouts.buildCharMap(KP.KBLayouts.getRowsForLanguage(layoutCode))
+        : KP.DATA.CHAR_TO_KEY_INFO;
 
-    const physKey = info?.code
-      ? info.code.replace(/^Key/, "").replace(/^Digit/, "").replace("BracketLeft", "[").replace("BracketRight", "]").replace("Semicolon", ";").replace("Quote", "'").replace("Comma", ",").replace("Period", ".").replace("Slash", "/").replace("Minus", "-").replace("Equal", "=").replace("Backslash", "\\")
-      : "";
+    const cleanPhys = (c) =>
+      c ? c.replace(/^Key/, "").replace(/^Digit/, "").replace("BracketLeft", "[").replace("BracketRight", "]").replace("Semicolon", ";").replace("Quote", "'").replace("Comma", ",").replace("Period", ".").replace("Slash", "/").replace("Minus", "-").replace("Equal", "=").replace("Backslash", "\\") : "";
+
+    const info = charMap[ch] || KP.DATA.CHAR_TO_KEY_INFO[ch];
+    const physKey = cleanPhys(info?.code);
     const fingerName = info?.finger ? KP.DATA.FINGER_NAMES[info.finger] || "" : "";
+    const markName = window.KP && KP.KBLayouts ? KP.KBLayouts.getMarkName(ch) : "";
+    const niceChar = ch === " " ? "Space" : ch === "\n" ? "Enter" : ch;
     const shiftBadge = info?.shift ? `<span class="nks-shift">+ Shift</span>` : "";
     const keyBadge = physKey ? `<span class="nks-key">Key: ${esc(physKey)}</span>` : "";
 
-    // Extract current word progress preview cleanly (shows exact character codepoint to type!)
+    // Extract current word & render live step-by-step keystroke breakdown for complex scripts (Indic/Arabic)
     let start = idx;
     while (start > 0 && text[start - 1] !== " " && text[start - 1] !== "\n") start--;
     let end = idx;
     while (end < text.length && text[end] !== " " && text[end] !== "\n") end++;
     const word = text.slice(start, end);
-    const isDevanagariOrIndic = /[\u0900-\u0DFF\u0E00-\u0E7F]/.test(ch);
-    const wordHint =
-      word && isDevanagariOrIndic
-        ? `<span class="nks-word">word: ${esc(word)}</span>`
-        : "";
+    const isComplex = /[\u0900-\u0DFF\u0E00-\u0E7F\u0600-\u06FF]/.test(word);
+
+    if (isComplex && ch !== " " && ch !== "\n") {
+      const stepsHtml = Array.from(word).map((c, offset) => {
+        const absIdx = start + offset;
+        const m = window.KP && KP.KBLayouts ? KP.KBLayouts.getMarkName(c) : "";
+        const ci = charMap[c] || KP.DATA.CHAR_TO_KEY_INFO[c];
+        const pk = cleanPhys(ci?.code);
+        const cls = absIdx < idx ? "ks-done" : absIdx === idx ? "ks-now" : "ks-todo";
+        const label = m ? `${c} <small>${m}</small>` : esc(c);
+        const keyTag = absIdx === idx && pk ? ` <b class="ks-key">${ci?.shift ? "⇧" : ""}${esc(pk)}</b>` : "";
+        return `<span class="ks-pill ${cls}">${label}${keyTag}</span>`;
+      }).join('<span class="ks-arrow">›</span>');
+
+      el.nextKeyStrip.innerHTML = `<div class="ks-bar">${stepsHtml}</div>${fingerName ? `<span class="hint-cue">${esc(fingerName)}${info?.shift ? " + Shift" : ""}</span>` : ""}`;
+      return;
+    }
 
     el.nextKeyStrip.innerHTML = `
       <span>Next:</span>
       <span class="nks-char">${esc(niceChar)}</span>
+      ${markName ? `<span class="nks-key">${esc(markName)}</span>` : ""}
       ${shiftBadge}
       ${keyBadge}
       ${fingerName ? `<span>· ${esc(fingerName)}</span>` : ""}
-      ${wordHint}
     `;
   }
 
